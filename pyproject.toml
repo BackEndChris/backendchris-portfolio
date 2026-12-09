@@ -1,0 +1,11 @@
+[project]
+name = "backendchris-portfolio"
+version = "0.0.0"
+description = "Personal portfolio site for backendchris.dev"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+# Runtime and dev dependencies are added in the milestone that first uses them (see docs/phase-1.md).
+dependencies = []
+
+[tool.uv]
+package = false

@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # M1.0 checks only. Further jobs (lint, tests, container smoke) are added in the
+  # milestone that introduces the component they check.
+  repo-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for the secret scan
+
+      - name: Secret scan (full history)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Lockfile is up to date
+        run: uv lock --check
