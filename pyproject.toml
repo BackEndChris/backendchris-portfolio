@@ -6,9 +6,11 @@ readme = "README.md"
 requires-python = ">=3.13,<3.14"
 # Dependencies are added in the milestone that first uses them (see docs/phase-1.md).
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.166.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
+    "pyyaml>=6.0.4",
     "sqlalchemy>=2.1.10",
     "uvicorn>=0.56.0",
 ]
@@ -29,6 +31,9 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/versions/*" = ["E501"]  # generated constraint definitions
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
