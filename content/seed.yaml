@@ -1,0 +1,55 @@
+# Public site content only: nothing here that would not belong on a public CV. This repo is public.
+# Text marked [PLACEHOLDER] must be replaced before any public release
+# (check with: python -m app.seed check-placeholders).
+# `apply` only adds items that were never seeded before; editing this file does not change existing rows.
+
+content_slots:
+  name: BackEndChris
+  headline: "[PLACEHOLDER] Backend developer headline"
+  intro: "[PLACEHOLDER] Short introduction."
+  bio: "[PLACEHOLDER] Longer biography."
+
+skills:
+  - key: placeholder-skill
+    name: "[PLACEHOLDER] Skill"
+    category: "[PLACEHOLDER] Category"
+
+# Add entries as {key, title, org, start_date, end_date, description, sort_order}.
+# Left empty on purpose: dates and employers are not invented.
+experience: []
+
+# Add entries as {key, title, school, start_date, end_date, sort_order}.
+education: []
+
+projects:
+  - slug: pokemon
+    title: Pokemon API
+    summary: "[PLACEHOLDER] One-line summary."
+    stack: "[PLACEHOLDER] Stack"
+    problem: "[PLACEHOLDER] Problem"
+    architecture: "[PLACEHOLDER] Architecture"
+    decisions: "[PLACEHOLDER] Technical decisions"
+    challenges: "[PLACEHOLDER] Challenges"
+    trade_offs: "[PLACEHOLDER] Trade-offs"
+    testing: "[PLACEHOLDER] Testing"
+    lessons: "[PLACEHOLDER] Lessons learned"
+    sort_order: 1
+
+  - slug: routewise
+    title: RouteWise
+    summary: "[PLACEHOLDER] One-line summary."
+    stack: "[PLACEHOLDER] Stack"
+    problem: "[PLACEHOLDER] Problem"
+    architecture: "[PLACEHOLDER] Architecture"
+    decisions: "[PLACEHOLDER] Technical decisions"
+    challenges: "[PLACEHOLDER] Challenges"
+    trade_offs: "[PLACEHOLDER] Trade-offs"
+    testing: "[PLACEHOLDER] Testing"
+    lessons: "[PLACEHOLDER] Lessons learned"
+    sort_order: 2
+
+  # Card only, no case study. external_url is added once the site is ready to link to.
+  - slug: larp-finance
+    title: LARP Finance
+    summary: "[PLACEHOLDER] One-line summary."
+    sort_order: 3
