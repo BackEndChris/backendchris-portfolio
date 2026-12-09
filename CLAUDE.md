@@ -12,14 +12,31 @@ Read `docs/phase-1.md` (current milestone, status, blockers, open decisions). `d
 - Planning/architecture come from the owner and ChatGPT; the owner has final approval on major decisions.
 
 ## Hard rules
-- **Approval first:** anything paid, account sign-ups, pushing to GitHub (separate gate), publishing images to GHCR (separate gate), public deploys, provisioning, new dependencies outside the approved list, architecture or scope changes. The owner enters credentials and payment details; never do so.
+- **Never** enter credentials or payment details; the owner does that. See "Approval workflow" for what needs approval.
 - **Scope frozen to PRD v1.** No React/Next.js/Node app runtime/Kubernetes/component kits without approval. Every dependency and abstraction needs a stated reason; add dependencies in the milestone that first uses them.
 - **No secrets in Git or images.** Only `.env.example` with dummy values. Gitleaks on full history. Seed content is public CV-level information only.
 - **Git:** repo-local identity `304614883+BackEndChris@users.noreply.github.com`; never touch global Git config. Focused commits. After M1.0 bootstrap: one short-lived branch per milestone, PR into `main`.
-- **GitHub CLI:** use `gh` (authenticated as `BackEndChris`) to create PRs, read CI (`gh pr checks`, `gh run view`) and perform approved merges. It changes no approval gate: pushing, merging and publishing still need the owner's approval, and merges never use `--auto` or `--admin`. Never print or log tokens (no `gh auth token`, no `--show-token`). PR titles and bodies, merge commit subjects and bodies follow the attribution rules (no Claude/Anthropic trailers, footers or session links); GitHub-side text bypasses the local Git hooks, so check it before submitting (`gh pr merge --subject/--body`) and the merge commit afterwards.
+- **GitHub CLI:** use `gh` (authenticated as `BackEndChris`) to create PRs, read CI (`gh pr checks`, `gh run view`) and perform approved merges. It changes no approval gate (see "Approval workflow"), and merges never use `--auto` or `--admin`. Never print or log tokens (no `gh auth token`, no `--show-token`). PR titles and bodies, merge commit subjects and bodies follow the attribution rules (no Claude/Anthropic trailers, footers or session links); GitHub-side text bypasses the local Git hooks, so check it before submitting (`gh pr merge --subject/--body`) and the merge commit afterwards.
 - **Local only** until production infra exists: no public deploys.
 - **Placeholders** (case-study claims, unfinished features, dummy content) must be clearly marked and must never reach a public production release; the release checklist in `docs/phase-1.md` gates this.
 - Lasting decisions get a record in `docs/decisions/` (context, decision, why, alternatives, consequences).
+
+## Approval workflow
+Revised by the owner on 2026-12-09.
+
+**Authorized without asking, within an approved milestone:** implementation, file edits, testing, local commits, creating the milestone branch, pushing to milestone branches (never to `main`), creating the PR, verifying CI and fixing in-scope CI failures. Finish implementation, local verification, PR creation and remote CI verification before presenting the handover.
+
+**Explicit approval required:**
+- merging into `main`
+- starting a new milestone
+- architecture or scope changes
+- unapproved dependencies
+- paid resources and account creation
+- public deployments (including publishing images to GHCR)
+- destructive operations, force-pushes and history rewrites
+- security-sensitive operations (for example secrets, tokens, permissions, repository or branch-protection settings, Git hooks)
+
+This authorization never overrides the security, privacy, attribution or repository-boundary rules, and never justifies bypassing a tool-level safety check or hook.
 
 ## Architecture constraints
 - Container `portfolio-app`, port `8000`; production `compose.yml` publishes no ports, joins external network `web`, DB only on a private network.
@@ -43,7 +60,7 @@ Read `docs/phase-1.md` (current milestone, status, blockers, open decisions). `d
 1. Define acceptance criteria in `docs/phase-1.md` before implementing.
 2. Record results as **Verified locally** (command + actual output summary), **Needs remote CI**, or **Needs the VPS**. Never tick a VPS/remote item from a local run. Remote CI is verified after publication and is required before formal closure.
 3. Log deviations with date and reason.
-4. Stop at each acceptance gate for owner review.
+4. After local verification, push the branch, open the PR and verify CI (see "Approval workflow"), then stop at the merge gate for owner review.
 
 ## Working style
 Explain unfamiliar concepts briefly (problem solved, why used). Economical context. Report faithfully: failures with output; skipped steps stated.
