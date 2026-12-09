@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0 complete locally, awaiting owner review.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0 closed (remote CI green on the corrected history, `77055d7`). M1.1 complete locally on branch `m1.1-app-skeleton`, awaiting owner review; remote CI pending publication.** Production infrastructure (VPS) does not exist yet; all work is local.
 
 PRD exit criterion for this phase: public pages deploy from `main` as SHA-tagged images; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. Requirements snapshot: `requirements.md`.
 
