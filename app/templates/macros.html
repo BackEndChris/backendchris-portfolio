@@ -1,0 +1,9 @@
+{% macro prose(text) %}
+{% for part in text | paragraphs %}
+<p class="mt-4 whitespace-pre-line break-words">{{ part }}</p>
+{% endfor %}
+{% endmacro %}
+
+{% macro period(item) %}
+<p class="text-sm text-muted">{{ item.start_date | month_year }} – {{ item.end_date | month_year if item.end_date else "present" }}</p>
+{% endmacro %}

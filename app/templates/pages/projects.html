@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<h1>Projects</h1>
+<div class="mt-6 divide-y divide-rule border-y border-rule">
+  {% for project in projects %}
+  <article id="{{ project.slug }}" class="py-6">
+    <h2>{{ project.title }}</h2>
+    <p class="mt-2 break-words">{{ project.summary }}</p>
+    {% if project.stack %}<p class="mt-2 text-sm text-muted break-words">{{ project.stack }}</p>{% endif %}
+    <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+      {% if project.slug in case_studies %}<a href="/projects/{{ project.slug }}">Read the case study<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
+      {% if project.github_url is web_url %}<a href="{{ project.github_url }}">Source on GitHub<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
+      {% if project.external_url is web_url %}<a href="{{ project.external_url }}">Visit {{ project.title }}</a>{% endif %}
+    </p>
+  </article>
+  {% else %}
+  <p class="py-6 text-muted">No projects to show yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

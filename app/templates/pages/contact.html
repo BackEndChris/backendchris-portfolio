@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Contact{% endblock %}
+{% block content %}
+<h1>Contact</h1>
+<dl class="mt-6 space-y-4">
+  {% if slots.contact_email %}
+  <div>
+    <dt class="font-bold">Email</dt>
+    <dd class="break-all">{% if slots.contact_email is email_address %}<a href="mailto:{{ slots.contact_email }}">{{ slots.contact_email }}</a>{% else %}{{ slots.contact_email }}{% endif %}</dd>
+  </div>
+  {% endif %}
+  {% for key, label in [("linkedin_url", "LinkedIn"), ("github_url", "GitHub")] %}
+  {% if slots[key] %}
+  <div>
+    <dt class="font-bold">{{ label }}</dt>
+    <dd class="break-all">{% if slots[key] is web_url %}<a href="{{ slots[key] }}">{{ slots[key] }}</a>{% else %}{{ slots[key] }}{% endif %}</dd>
+  </div>
+  {% endif %}
+  {% endfor %}
+</dl>
+
+<section id="cv" class="mt-12 border-t border-rule pt-8">
+  <h2>Request my CV</h2>
+  <p class="mt-4">CV requests open soon. Until then, please get in touch through one of the links above.</p>
+</section>
+{% endblock %}

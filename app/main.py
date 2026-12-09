@@ -2,10 +2,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
 from app.db import create_db_engine
-from app.routers import health
+from app.errors import install_error_handlers
+from app.routers import health, public
+from app.web import APP_DIR, ASSETS_DIR
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -26,4 +29,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.include_router(health.router)
+    app.include_router(public.router)
+    # assets/ holds the built stylesheet (see scripts/tailwind.py); static/ holds committed images.
+    app.mount("/assets", StaticFiles(directory=ASSETS_DIR, check_dir=False), name="assets")
+    app.mount("/static", StaticFiles(directory=APP_DIR / "static", check_dir=False), name="static")
+    install_error_handlers(app)
     return app
