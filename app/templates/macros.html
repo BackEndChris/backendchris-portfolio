@@ -8,19 +8,33 @@
 <p class="text-sm text-muted">{{ item.start_date | month_year }} – {{ item.end_date | month_year if item.end_date else "present" }}</p>
 {% endmacro %}
 
-{# Three columns with thin separators on wide screens; stacked with rules on tablet and phone. #}
-{% macro project_columns(projects, case_studies, level) %}
+{# Three columns with thin separators on wide screens; stacked with rules on tablet and phone.
+   compact (home page): the title is the only link, as in the design reference. #}
+{% macro project_columns(projects, case_studies, level, compact=false) %}
 <div class="grid divide-y divide-rule lg:grid-cols-3 lg:divide-x lg:divide-y-0">
   {% for project in projects %}
-  <article id="{{ project.slug }}" class="flex min-w-0 flex-col py-8 first:pt-0 last:pb-0 lg:px-8 lg:py-0 lg:first:pl-0 lg:last:pr-0">
-    <h{{ level }} class="text-xl font-bold break-words">{{ project.title }}</h{{ level }}>
-    <p class="mt-3 break-words">{{ project.summary }}</p>
-    {% if project.stack %}<p class="mt-4 text-sm leading-6 text-muted break-words">{{ project.stack }}</p>{% endif %}
+  {% set target = "/projects/" ~ project.slug if project.slug in case_studies else (project.external_url if project.external_url is web_url else "") %}
+  <article id="{{ project.slug }}" class="flex min-w-0 flex-col py-8 first:pt-0 last:pb-0 lg:px-11 lg:py-0 lg:first:pl-0 lg:last:pr-0">
+    <h{{ level }} class="text-2xl font-bold tracking-tight break-words">
+      {%- if compact and target %}<a href="{{ target }}" class="text-ink no-underline hover:underline">{{ project.title }} <span aria-hidden="true" class="text-accent">→</span></a>
+      {%- else %}{{ project.title }}{% endif -%}
+    </h{{ level }}>
+    <p class="mt-2.5 text-[1.1875rem] leading-6 text-body break-words">{{ project.summary }}</p>
+    {% if project.stack %}
+    <ul class="mt-5 flex flex-wrap gap-x-2.5 gap-y-1 text-[1.0625rem] text-muted" aria-label="Technology stack">
+      {% set items = project.stack | items_list %}
+      {% for item in (items[:4] if compact else items) %}
+      <li class="flex gap-2.5 break-words">{{ item }}{% if not loop.last %}<span aria-hidden="true">·</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if not compact %}
     <p class="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-5">
       {% if project.slug in case_studies %}<a href="/projects/{{ project.slug }}">Read the case study<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
       {% if project.github_url is web_url %}<a href="{{ project.github_url }}">Source on GitHub<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
       {% if project.external_url is web_url %}<a href="{{ project.external_url }}">Visit {{ project.title }}</a>{% endif %}
     </p>
+    {% endif %}
   </article>
   {% else %}
   <p class="text-muted">No projects to show yet.</p>

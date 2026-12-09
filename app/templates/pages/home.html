@@ -2,28 +2,32 @@
 {% from "macros.html" import prose, project_columns %}
 {% block title %}Home{% endblock %}
 {% block main %}
-<section class="page grid items-center gap-10 py-10 md:grid-cols-2 lg:gap-20 lg:py-20">
-  {% if slots.photo and slots.photo.startswith("/static/") %}
-  <img src="{{ slots.photo }}" alt="Portrait of {{ site_name }}" width="512" height="512" class="aspect-square w-full max-w-lg rounded-lg object-cover">
-  {% else %}
-  <div class="flex aspect-square w-full max-w-lg items-center justify-center rounded-lg border border-rule bg-surface text-muted">[PLACEHOLDER]</div>
-  {% endif %}
+<section class="page grid items-center gap-10 py-10 md:grid-cols-[38%_minmax(0,1fr)] md:gap-6 lg:items-start lg:py-12">
+  <figure class="mx-auto w-full max-w-[21.75rem] lg:mt-[0.9375rem]">
+    {% if slots.photo and slots.photo.startswith("/static/") %}
+    <img src="{{ slots.photo }}" alt="Portrait of {{ site_name }}" width="348" height="348" class="aspect-square w-full rounded-xl object-cover">
+    {% else %}
+    <div class="flex aspect-square w-full items-center justify-center rounded-xl border border-rule bg-surface text-muted">[PLACEHOLDER]</div>
+    {% endif %}
+    <figcaption class="mt-4 text-center text-base text-muted lg:text-lg break-words">{{ site_name }}{% if slots.role %} — {{ slots.role }}{% endif %}</figcaption>
+  </figure>
   <div class="min-w-0">
-    <h1 class="lg:text-5xl">{{ slots.name or site_name }}</h1>
-    {% if slots.headline %}<p class="mt-4 text-xl leading-8 break-words lg:text-2xl">{{ slots.headline }}</p>{% endif %}
-    {% if slots.intro %}<div class="mt-2 text-muted lg:text-lg lg:leading-8">{{ prose(slots.intro) }}</div>{% endif %}
-    <div class="mt-8 flex flex-wrap gap-3">
-      <a href="/projects" class="button button-primary">View my projects</a>
+    {% if slots.role %}<p class="text-[0.9375rem] font-bold tracking-[0.18em] text-accent uppercase break-words">{{ slots.role }}</p>{% endif %}
+    <h1 class="mt-4 max-w-[45rem] text-[1.875rem] break-words sm:text-4xl lg:text-[2.875rem] lg:leading-[1.1]">{{ slots.headline or site_name }}</h1>
+    {% if slots.intro %}<div class="mt-4 max-w-[45rem] text-lg text-muted lg:text-xl lg:leading-[1.8125rem]">{{ prose(slots.intro) }}</div>{% endif %}
+    <div class="mt-7 flex flex-wrap gap-4 lg:gap-5">
+      <a href="/projects" class="button button-primary">View my projects <span aria-hidden="true">→</span></a>
       <a href="/about" class="button button-secondary">About me</a>
     </div>
   </div>
 </section>
 
 {% if projects %}
-<section class="border-t border-rule bg-surface" aria-labelledby="projects-heading">
-  <div class="page py-12 lg:py-16">
-    <h2 id="projects-heading" class="mb-8 lg:mb-10">Projects</h2>
-    {{ project_columns(projects, case_studies, 3) }}
+<section class="flex-1 bg-surface" aria-labelledby="projects-heading">
+  <div class="page pt-[1.625rem] pb-10">
+    <h2 id="projects-heading" class="text-[2rem]">Projects</h2>
+    {% if slots.projects_intro %}<p class="mt-1 text-[1.1875rem] text-muted break-words">{{ slots.projects_intro }}</p>{% endif %}
+    <div class="mt-8">{{ project_columns(projects, case_studies, 3, compact=true) }}</div>
   </div>
 </section>
 {% endif %}

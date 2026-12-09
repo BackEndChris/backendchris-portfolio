@@ -9,7 +9,9 @@
 
 content_slots:
   name: BackEndChris
-  headline: "[PLACEHOLDER] Backend developer headline"
+  role: Backend developer
+  headline: "[PLACEHOLDER] Your headline: the backend systems you build."
+  projects_intro: "[PLACEHOLDER] One line introducing your projects."
   intro: |-
     [PLACEHOLDER] Short introduction: what you build and the role you are looking for.
 

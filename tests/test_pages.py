@@ -1,4 +1,5 @@
 import re
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +10,7 @@ from app import models
 from app.config import Settings
 from app.main import create_app
 from app.seed import DEFAULT_SEED_FILE, load_seed_file, run_seed
-from app.web import is_email, is_web_url, paragraphs
+from app.web import is_email, is_web_url, items_list, paragraphs
 
 PAGES = ["/", "/about", "/projects", "/projects/pokemon", "/projects/routewise", "/contact"]
 
@@ -165,11 +166,13 @@ def test_home_hero_and_project_columns(site):
     client, _ = site
     text = client.get("/").text
     assert ">[PLACEHOLDER]</div>" in text and "<img" not in text
-    assert re.search(r'<a href="/projects"[^>]*>View my projects</a>', text)
+    assert re.search(r'<a href="/projects"[^>]*>View my projects <span', text)
     assert re.search(r'<a href="/about"[^>]*>About me</a>', text)
     for title in ["Pokémon API", "RouteWise", "LARP Finance"]:
-        assert re.search(rf"<h3[^>]*>{title}</h3>", text)
-    assert "Python, FastAPI, PostgreSQL</p>" in text and "httpx" in text
+        assert re.search(rf"<h3[^>]*>(<a [^>]*>)?{title}", text)
+    assert "httpx<span" in text and "Read the case study" not in text
+    assert re.search(r"<h1[^>]*>\[PLACEHOLDER\] Your headline", text)
+    assert "BackEndChris — Backend developer</figcaption>" in text
 
 
 def test_photo_slot_replaces_the_placeholder_and_removal_restores_it(site):
@@ -188,3 +191,11 @@ def test_display_name_comes_from_the_database(site):
     set_slot(engine, "name", "Another Name")
     text = client.get("/about").text
     assert "About | Another Name" in text and ">Another Name</a>" in text
+
+
+def test_footer_and_stack_items(site):
+    client, _ = site
+    text = client.get("/contact").text
+    assert f"© {date.today().year} BackEndChris. All rights reserved." in text
+    assert "<span>Backend developer</span>" in text
+    assert items_list(" a, b ,, c ") == ["a", "b", "c"]
