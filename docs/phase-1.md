@@ -55,3 +55,14 @@ See bottom section "Results log".
 - 2026-12-09: ruff/pytest are not installed in M1.0 (no Python code yet); added in M1.1 with their first use.
 
 ## Results log
+
+### M1.0 (2026-12-09) — verified locally
+- Repo initialised independently at `backendchris-portfolio/`, branch `main`; `git remote -v` empty (nothing published).
+- Repo-local identity `BackEndChris <304614883+BackEndChris@users.noreply.github.com>` on all 3 commits (`git log`); global config not modified.
+- `uv lock --check`: exit 0.
+- Gitleaks v8.28.0, full history via Docker: "3 commits scanned, no leaks found" (exit 0; scanned before this results commit).
+- Files present: CLAUDE.md, README.md, docs/{phase-1,requirements,infra-handoff}.md, docs/decisions/0001, pyproject.toml, uv.lock, .gitignore, .gitattributes, .github/workflows/ci.yml.
+
+### M1.0 — NOT verified
+- CI workflow has never run (needs publication). Its YAML is unvalidated beyond being written; pinned action versions `checkout@v4` and `setup-uv@v6` are unconfirmed until the first remote run.
+- Formal closure of M1.0 requires publication approval, then reading the remote CI result.
