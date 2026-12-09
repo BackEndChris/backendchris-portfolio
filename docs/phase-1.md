@@ -183,3 +183,7 @@ See bottom section "Results log".
 - Added dependency: `jinja2` (approved stack). HTMX is still not included: nothing is interactive yet.
 - No photo yet; the home page shows one when the `photo` slot is set to a `/static/` path.
 - Meta description, Open Graph, sitemap, robots and the privacy page are M1.4.
+
+### M1.3 — remote CI (2026-12-09)
+- PR #3 (`m1.3-public-pages` → `main`), [run 48378922012](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48378922012): `repo-hygiene`, `lint-and-test`, `container-smoke` success.
+- Merge awaits the owner's visual review and approval.
