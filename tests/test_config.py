@@ -1,8 +1,10 @@
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 
 from app.config import Settings
-from tests.conftest import UnsafeTestDatabaseError, assert_safe_test_database
+from tests.conftest import UnsafeTestDatabaseError, assert_safe_test_database, reset_test_schema
 
 
 def test_database_url_is_required(monkeypatch):
@@ -46,3 +48,20 @@ def test_guard_refuses_non_test_databases(url):
 def test_guard_accepts_test_database():
     url = "postgresql+psycopg://u:p@h/portfolio_test"
     assert assert_safe_test_database(url) == url
+
+
+def test_guard_refuses_query_parameters_that_could_redirect():
+    with pytest.raises(UnsafeTestDatabaseError):
+        assert_safe_test_database("postgresql+psycopg://u:p@h/portfolio_test?dbname=portfolio_dev")
+
+
+def test_reset_refuses_a_database_that_is_not_a_test_database(test_database_url):
+    """Second guard: even with an engine pointing elsewhere, nothing is dropped."""
+    engine = create_engine(make_url(test_database_url).set(database="postgres"))
+    try:
+        with pytest.raises(UnsafeTestDatabaseError, match="Nothing was changed"):
+            reset_test_schema(engine)
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT to_regnamespace('public') IS NOT NULL")).scalar()
+    finally:
+        engine.dispose()
