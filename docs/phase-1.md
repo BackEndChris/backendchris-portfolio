@@ -111,3 +111,9 @@ See bottom section "Results log".
 - PR #1 (`m1.1-app-skeleton` → `main`). Workflow run [48367582864](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48367582864) on `d9ebde3`: `repo-hygiene`, `lint-and-test`, `container-smoke` all **success**. The container-smoke job's `--wait` and port assumptions held on the GitHub runner.
 - No automatic attribution in the PR's commits, title or description (checked after the run).
 - Merge awaits owner approval; M1.1 closes formally after the merge commit's CI on `main` is read.
+
+### M1.1 — closed (2026-12-09)
+- PR #1 merged into `main` with owner approval: merge commit `fcfcc59`.
+- CI on `main` for `fcfcc59`: [run 48373495132](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48373495132), `repo-hygiene`, `lint-and-test`, `container-smoke` all success.
+- No automatic attribution in the merge commit or `main` history.
+- The status line at the top of this file is superseded by this entry.
