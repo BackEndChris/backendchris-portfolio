@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0–M1.3 closed. M1.4 (SEO, privacy, quality) not started; it needs owner approval.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0–M1.3 closed. M1.4 implemented on branch `m1.4-seo-privacy`; awaiting merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
 
 PRD exit criterion for this phase: public pages deploy from `main` as SHA-tagged images; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. Requirements snapshot: `requirements.md`.
 
@@ -45,6 +45,17 @@ See bottom section "Results log".
 - [ ] Remote CI green on the release commit
 - [ ] Production-dependent criteria run on the VPS (trusted proxy, rollback, HTTPS)
 - [ ] Owner approval for public deploy
+
+### Legal and production facts to confirm before a public release (Germany)
+Not legal advice; the owner decides, preferably with a legal check.
+- [ ] Controller name and postal address on `/privacy` (Art. 13(1)(a) GDPR). A username alone is unlikely to be enough, which conflicts with the wish to publish only `BackEndChris`.
+- [ ] Impressum: whether § 5 DDG or § 18(1) MStV apply to a job-search portfolio (both would mean publishing name and address). No Impressum page exists yet.
+- [ ] Hosting provider, server location, data processing agreement (Art. 28 GDPR).
+- [ ] Cloudflare's role (DNS only, or proxying visitor traffic) and any transfer outside the EU.
+- [ ] Log retention period, actually enforced on the server (Docker's default log driver never deletes by age or size), covering reverse-proxy logs too.
+- [ ] Provider of the contact mailbox.
+- [ ] Whether a German version of the privacy notice is needed.
+- [ ] `/privacy` re-read against what production really does, and updated before CV requests go live.
 
 ## Publication requirements (outstanding)
 - GitHub push to `https://github.com/BackEndChris/backendchris-portfolio` requires owner approval. Remote CI result must then be read and recorded before M1.0 is formally closed.
@@ -202,3 +213,44 @@ The owner set a reference image as the official visual target (`decisions/0003-v
 - CI on `main` for `2d3def1`: [run 48409725694](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48409725694), `repo-hygiene`, `lint-and-test`, `container-smoke` all success.
 - No automatic attribution in the merge commit or `main` history.
 - Still placeholders (release checklist): photo, headline, introduction, projects introduction, biography, email, LinkedIn, skills, experience, education, case-study challenges and lessons.
+
+## M1.4 — SEO, privacy, quality (branch `m1.4-seo-privacy`)
+
+### Acceptance criteria (defined before implementation)
+1. Every public page has a title, meta description, canonical URL and Open Graph tags (type, site name, title, description, URL, image with size and alt). Absolute URLs come from the `SITE_URL` setting, never from the request's `Host` header. Production refuses to start without an `https://` `SITE_URL`.
+2. SEO text and the share image can be overridden by data (content slots), so the Phase 3 admin panel can manage them without a code change; defaults are built from existing content. Error pages are `noindex`.
+3. `/sitemap.xml` lists exactly the public pages and case studies; `/robots.txt` points to it.
+4. `/privacy` describes only what is implemented; owner- and production-specific facts are marked `[PLACEHOLDER]` data. It is linked from every page.
+5. No cookies, analytics, external fonts or third-party requests; the approved design is unchanged apart from a footer link.
+6. Lighthouse mobile: performance, accessibility, best practices and SEO each at least 90, recorded with the test conditions.
+7. Tests, ruff, lockfile, compose config, container smoke, layout check, Gitleaks and CI pass.
+
+### Results — verified locally (2026-12-09)
+- `uv run pytest`: **113 passed**, 1 warning (Starlette/`httpx`). ruff, `uv lock --check`, `compose config -q` clean; `scripts/smoke_dev.sh` rc 0, including `/privacy`, `/robots.txt`, `/sitemap.xml` and the share image.
+- Headless Chrome, 8 pages at 375, 768, 1280 and 1448 px: no horizontal scroll on any of 32 views, no external requests.
+
+**Lighthouse 13.7.0**, mobile preset (412 x 823 at 1.75x, simulated throttling: 150 ms RTT, about 1.6 Mbit/s, 4x CPU slowdown), headless Chrome 158 on Windows 10, against the local development container (`uvicorn --reload`, no TLS, proxy or compression). Run from a temporary folder; not a project dependency.
+
+| Page | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| `/` (3 runs) | 100 | 100 | 100 | 100 |
+| `/about` | 100 | 100 | 100 | 100 |
+| `/projects` | 100 | 100 | 100 | 100 |
+| `/projects/pokemon` | 100 | 100 | 100 | 100 |
+| `/projects/routewise` | 100 | 100 | 100 | 100 |
+| `/contact` | 100 | 100 | 100 | 100 |
+| `/privacy` | 100 | 100 | 100 | 100 |
+
+Home: first and largest contentful paint 1.0 s, total blocking time 0 ms, layout shift 0. Advisory insights remain on caching headers and the render-blocking stylesheet. Content is placeholder text and there is no photo, so scores must be re-measured with real content.
+
+### Needs the VPS or a public URL (pending)
+- Lighthouse over HTTPS through Caddy, with real content.
+- LinkedIn link preview; submission to Google Search Console.
+- `SITE_URL` set on the server; canonical, sitemap and share-image URLs resolving there.
+
+### Notes and deviations
+- New required production variable `SITE_URL` (see `infra-handoff.md`).
+- SEO overrides are content slots (`seo_<page>_title`, `seo_<page>_description`, `seo_image`; case studies `seo_project_<slug>_...`); none are seeded, so defaults come from content.
+- The share image is a committed static card with the name and role; changing those does not redraw it (the admin panel can replace it through `seo_image`).
+- No automatic Impressum: see the confirmation list above.
+

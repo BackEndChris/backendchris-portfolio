@@ -12,6 +12,7 @@ Status: **proposed by the portfolio side, pending confirmation by the infra conv
 | Deploy | `scripts/deploy.sh` + workflow live in this repo (D6) | SSH deploy user/key, `/srv/portfolio` directory layout |
 | Backups | Documents what to back up: `portfolio_db`; uploads volume from Phase 3 | Backup scripts and schedule |
 | Health | `/health`, `/ready` | Uptime checks |
+| Logs and privacy | App access logs contain client IP, request and status | Decide and enforce a retention period for app and Caddy logs; say whether Cloudflare proxies traffic; the privacy page needs both |
 
 Open for infra to confirm: deploy user and key mechanism; how `deploy.sh` is invoked (SSH from CI vs. on-server); `portfolio.env.example` contents (added when the app defines its variables, from M1.1).
 
@@ -21,5 +22,6 @@ Open for infra to confirm: deploy user and key mechanism; how `deploy.sh` is inv
 | `APP_ENV` | `development`, `production` or `test` | `production` |
 | `DATABASE_URL` | SQLAlchemy URL, `postgresql+psycopg://user:password@host:5432/db` | real credentials, server-side only |
 | `DB_CONNECT_TIMEOUT_SECONDS` | optional, default 2 | default |
+| `SITE_URL` | public origin for canonical, Open Graph and sitemap URLs; required in production | `https://backendchris.dev` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | used by the Postgres container (M1.5 compose) | real credentials, server-side only |
 `TEST_DATABASE_URL` is development/CI only and must never be set on the server.

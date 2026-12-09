@@ -29,7 +29,7 @@ Python, FastAPI, Jinja2, HTMX, plain Tailwind, PostgreSQL, SQLAlchemy 2.0 + Alem
 Owner-approved reference image (2026-12-09, see `decisions/0003-visual-design.md`): white header; two-column desktop hero with a large square profile photo; light-grey projects band with three separated columns; responsive; one typeface in two weights, near-black text, one accent; no gradients, glows, glassmorphism, unnecessary shadows, animations, emoji headings or decorative illustrations; real content over decoration. Lighthouse 90+.
 
 ## Content management (Phase 3 admin panel)
-Without a source change, commit or redeployment: profile picture (upload, replace, remove), display name, role label, headline, introduction, section introductions, biography, skills, projects, case studies, experience, education, certifications, contact details, social links, CV replacement. Uploaded media persists across container recreation and deployments. The seed file only fills an empty site.
+Without a source change, commit or redeployment: profile picture (upload, replace, remove), display name, role label, headline, introduction, section introductions, biography, skills, projects, case studies, experience, education, certifications, contact details, social links, CV replacement, SEO titles, descriptions and share image, privacy-page owner details. Uploaded media persists across container recreation and deployments. The seed file only fills an empty site.
 
 ## Data model (portfolio DB)
 `admin_user`, `content_slot`, `skill`, `experience`, `education`, `certification`, `project`, `media_file`, `cv_file`, `cv_request`, `setting`. Phase 1 needs only the content tables; admin/CV tables arrive with their phases.

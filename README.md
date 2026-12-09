@@ -2,7 +2,7 @@
 
 Source of the personal portfolio site for `backendchris.dev`: FastAPI, Jinja2, HTMX, Tailwind and PostgreSQL, deployed with Docker Compose.
 
-**Status:** early development (Phase 1, milestone 1.3: public pages and design). Nothing is deployed yet.
+**Status:** early development (Phase 1, milestone 1.4: SEO, privacy and quality). Nothing is deployed yet.
 
 ## Open the website locally
 
