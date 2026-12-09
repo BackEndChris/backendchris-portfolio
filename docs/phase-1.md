@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0 complete locally, awaiting owner review.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0 closed (remote CI green on the corrected history, `77055d7`). M1.1 complete locally on branch `m1.1-app-skeleton`, awaiting owner review; remote CI pending publication.** Production infrastructure (VPS) does not exist yet; all work is local.
 
 PRD exit criterion for this phase: public pages deploy from `main` as SHA-tagged images; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. Requirements snapshot: `requirements.md`.
 
@@ -70,3 +70,44 @@ See bottom section "Results log".
 ### M1.0 — remote CI (2026-12-09)
 - Pushed `main` (4 commits) to GitHub after owner approval. Workflow run on `85803bc` (rewritten to `ce72db2` on 2026-12-09 when automatic AI attribution was removed from history; identical tree, run is evidence for the original commit): **completed, success** (secret scan + lockfile check), https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48321479928. Action versions `checkout@v4` and `setup-uv@v6` resolved and ran.
 - M1.0 formally closed. GHCR remains unpublished.
+
+## M1.1 — Application skeleton and Docker (branch `m1.1-app-skeleton`)
+
+### Acceptance criteria
+1. Typed settings from the environment; `DATABASE_URL` has no default; invalid `APP_ENV` rejected.
+2. `GET /health` is 200 without touching the database; `GET /ready` is 200 when the database answers `SELECT 1` and 503 (no error details) otherwise.
+3. No public API docs/OpenAPI exposed by the portfolio.
+4. Image builds, runs as non-root, contains no dev tools, reports Docker-healthy; dev stack starts with `compose.dev.yml`.
+5. Database tests use only a disposable database whose name contains `_test`; the guard is itself tested.
+6. ruff, pytest (15 collected, none skipped), `compose config -q`, container smoke test, Gitleaks all pass locally.
+7. CI covers lint, tests (Postgres service) and container smoke.
+
+### Results — verified locally (2026-12-09)
+- Pre-checks: `main` = `origin/main` = `77055d7`, CI run on `77055d7` completed/success, 0 attribution lines in history, global hooks and attribution settings present.
+- `uv lock --check`: rc 0. `ruff check`: "All checks passed!". `ruff format --check`: "16 files already formatted".
+- `uv run pytest`: **15 passed**, 1 warning (Starlette deprecation about `httpx`; see notes). Covers settings, the `_test` guard (6 refusal cases + 1 accept), `/health`, `/ready` up and down, no docs endpoints. Run against the dev Postgres container; the tests created and used only `portfolio_test` (`portfolio_dev` and `portfolio_test` both exist; the tests never connect to `portfolio_dev`).
+- `docker compose -f compose.dev.yml config -q`: rc 0.
+- `bash scripts/smoke_dev.sh` (clean throwaway project): PASS healthy stack (/health 200, /ready 200); PASS non-root uid 10001; PASS DB stopped (/health 200, /ready 503); PASS DB restarted (/ready 200); rc 0.
+- Production default `CMD` (with `--proxy-headers --forwarded-allow-ips 172.30.0.2`) starts and serves `/health` 200 (and `/ready` 503 with an unreachable DB) when run standalone; runtime image has no `uv` and no `pytest`.
+- Gitleaks v8.28.0, 10 commits: no leaks.
+- New commits (`77055d7..HEAD`): 0 attribution lines; identity `BackEndChris <304614883+…@users.noreply.github.com>`.
+
+### Needs remote CI (not verified)
+- The extended `ci.yml` (jobs `repo-hygiene`, `lint-and-test`, `container-smoke`) has never run. The `container-smoke` job relies on `docker compose up --wait` and ports 8000/5433 being free on the GitHub runner; unconfirmed. Branch is **not pushed**; publication needs owner approval, then CI must be read before M1.1 is formally closed.
+
+### Needs the VPS
+- Nothing in M1.1 depends on it. Trusted-proxy behaviour is only configured (CMD flags), not verified; that stays open for M1.5/VPS.
+
+### Notes and deviations
+- `--factory app.main:create_app` is used instead of a module-level `app`, so importing the app never requires environment variables.
+- Dev Postgres is published on host port 5433 (not 5432) to avoid clashing with a local Postgres; both ports bind to 127.0.0.1 only.
+- Postgres 18 images keep data under `/var/lib/postgresql`; the named volume mounts there.
+- Pins chosen after checking Docker Hub: `python:3.13.18-slim-bookworm`, `postgres:18.7-bookworm`, `uv 0.13.6`. Digest pinning not used.
+- Starlette warns that `httpx` in `TestClient` is deprecated in favour of `httpx2`. Left as is (not approved dependency change); revisit if it becomes an error.
+- The `tests/` and docs are excluded from the image via `.dockerignore`.
+- Jinja2 was not added: first used in M1.3.
+
+### M1.1 — remote CI (2026-12-09)
+- PR #1 (`m1.1-app-skeleton` → `main`). Workflow run [48367582864](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48367582864) on `d9ebde3`: `repo-hygiene`, `lint-and-test`, `container-smoke` all **success**. The container-smoke job's `--wait` and port assumptions held on the GitHub runner.
+- No automatic attribution in the PR's commits, title or description (checked after the run).
+- Merge awaits owner approval; M1.1 closes formally after the merge commit's CI on `main` is read.
