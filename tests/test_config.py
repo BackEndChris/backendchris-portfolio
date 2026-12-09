@@ -16,7 +16,9 @@ def test_database_url_is_required(monkeypatch):
 def test_settings_read_environment(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@h/db")
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("SITE_URL", "https://example.com/")
     s = Settings(_env_file=None)
+    assert s.site_url == "https://example.com"
     assert s.database_url == "postgresql+psycopg://u:p@h/db"
     assert s.app_env == "production"
     assert s.db_connect_timeout_seconds == 2
@@ -65,3 +67,20 @@ def test_reset_refuses_a_database_that_is_not_a_test_database(test_database_url)
             assert conn.execute(text("SELECT to_regnamespace('public') IS NOT NULL")).scalar()
     finally:
         engine.dispose()
+
+
+@pytest.mark.parametrize("site_url", [None, "http://example.com"])
+def test_production_requires_an_https_site_url(monkeypatch, site_url):
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@h/db")
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("SITE_URL", raising=False)
+    if site_url:
+        monkeypatch.setenv("SITE_URL", site_url)
+    with pytest.raises(ValidationError, match="SITE_URL"):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize("site_url", ["example.com", "https://example.com/path", "https://a b.com"])
+def test_site_url_must_be_an_origin(site_url):
+    with pytest.raises(ValidationError, match="SITE_URL"):
+        Settings(_env_file=None, database_url="x", site_url=site_url)

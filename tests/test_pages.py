@@ -12,7 +12,7 @@ from app.main import create_app
 from app.seed import DEFAULT_SEED_FILE, load_seed_file, run_seed
 from app.web import is_email, is_web_url, items_list, paragraphs
 
-PAGES = ["/", "/about", "/projects", "/projects/pokemon", "/projects/routewise", "/contact"]
+PAGES = ["/", "/about", "/projects", "/projects/pokemon", "/projects/routewise", "/contact", "/privacy"]
 
 
 @pytest.fixture
@@ -40,7 +40,8 @@ def test_page_renders_with_cv_button_and_no_cookies_or_third_party_assets(site, 
     assert response.headers["content-type"].startswith("text/html")
     assert re.search(r'<a href="/contact#cv"[^>]*>Request my CV</a>', response.text)
     assert "set-cookie" not in response.headers
-    loaded = re.findall(r'<(?:link|script|img|iframe|source)\b[^>]*?\b(?:href|src)="([^"]*)"', response.text)
+    markup = re.sub(r'<link rel="canonical"[^>]*>', "", response.text)  # an address, not a download
+    loaded = re.findall(r'<(?:link|script|img|iframe|source)\b[^>]*?\b(?:href|src)="([^"]*)"', markup)
     assert loaded and all(url.startswith(("/", "data:")) and not url.startswith("//") for url in loaded)
     assert "<script" not in response.text
     assert "Try it live" not in response.text

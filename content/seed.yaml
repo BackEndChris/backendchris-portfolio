@@ -20,6 +20,13 @@ content_slots:
   contact_email: "[PLACEHOLDER] Contact email"
   linkedin_url: "[PLACEHOLDER] LinkedIn profile link"
   github_url: https://github.com/BackEndChris
+  # Privacy page facts. All must be confirmed before a public release (see docs/phase-1.md).
+  legal_controller_name: "[PLACEHOLDER] Name of the controller"
+  legal_controller_address: "[PLACEHOLDER] Postal address"
+  legal_contact_email: "[PLACEHOLDER] Contact email for privacy requests"
+  privacy_hosting: "[PLACEHOLDER] Hosting provider, server location and any other service that handles requests"
+  privacy_log_retention: "[PLACEHOLDER] How long server logs are kept"
+  privacy_updated: "[PLACEHOLDER] Date of publication"
 
 skills:
   - key: placeholder-skill

@@ -28,13 +28,13 @@ second="$($C exec -T app python -m app.seed apply)"
 [[ "$second" == "inserted: 0, replaced: 0,"* ]] || fail "second seed run changed data: $second"
 echo "PASS seed: first run '$first'; second run '$second'"
 
-for path in / /about /projects /projects/pokemon /contact; do
+for path in / /about /projects /projects/pokemon /contact /privacy /robots.txt /sitemap.xml /static/og-image.png; do
   [ "$(code "$path")" = 200 ] || fail "$path is not 200"
 done
 curl -s http://127.0.0.1:8000/ | grep -q "BackEndChris" || fail "home page does not show seeded content"
 css="$(curl -s http://127.0.0.1:8000/ | grep -o '/assets/site.css?v=[0-9a-f]*')" || fail "stylesheet is not versioned"
 curl -sf "http://127.0.0.1:8000$css" | grep -q "tailwindcss" || fail "built stylesheet is not served"
-echo "PASS public pages 200, seeded content shown, built stylesheet served"
+echo "PASS public pages, robots, sitemap and share image 200, seeded content shown, built stylesheet served"
 
 uid="$($C exec -T app id -u)"
 [ "$uid" != 0 ] || fail "app runs as root"
