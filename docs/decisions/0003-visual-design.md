@@ -19,4 +19,9 @@ The owner prefers simplicity that is spacious and visibly structured over a narr
 Keeping the 720 px column (superseded by the owner).
 
 ## Consequences
-The image itself is not in the repository (it contains fictional content). The first implementation was built from the owner's written description because the image did not reach the implementing session; proportions, spacing and type still need comparing against it.
+The image itself is not in the repository (it contains fictional content and a photograph); the owner's copy sits beside the external PRD as `design-reference.webp`. The pages were compared with it at its own 1448 px width.
+
+Deliberate differences:
+- System font instead of the Inter-like face in the image (project rule; a self-hosted font would need approval).
+- Home project titles with a case study are links marked with an arrow, because the image shows no way to open one.
+- Home cards show the first four stack items; the Projects page and case studies show them all.

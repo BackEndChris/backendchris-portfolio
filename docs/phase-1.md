@@ -193,4 +193,6 @@ The owner set a reference image as the official visual target (`decisions/0003-v
 
 **Verified locally:** ruff clean; `uv run pytest` **92 passed**, 1 warning; `uv lock --check` and `compose config -q` rc 0; `scripts/smoke_dev.sh` rc 0 (the dev stack must be stopped first, as both use ports 8000 and 5433). Headless Chrome, 7 pages at 1280, 768 and 375 px: no horizontal scroll on any of 21 views, no external requests.
 
-**Open:** the reference image did not reach the implementing session, so the layout follows the written description; proportions, spacing and type are not yet compared with the image. Owner visual approval is still required before merge. A certifications section on About arrives with its table (Phase 3).
+**Reference comparison:** the image arrived after the first pass. The home page was rebuilt to match it (role label, headline as the main heading, photo caption, plain project columns, wider container, footer) and compared at 1448 px; differences are listed in decision 0003. New content slots: `role`, `projects_intro`. Verified after the rebuild: `uv run pytest` **93 passed**; `smoke_dev.sh` rc 0; 28 views (1448, 1280, 768, 375 px) without horizontal scroll or external requests.
+
+**Open:** owner visual approval is still required before merge. A certifications section on About arrives with its table (Phase 3).
