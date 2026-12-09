@@ -1,0 +1,32 @@
+# Local development only. The production-shaped compose.yml arrives in M1.5.
+name: portfolio-dev
+
+services:
+  app:
+    build: .
+    env_file: .env
+    # Source is bind-mounted and auto-reloaded. No proxy flags locally: there is no Caddy here.
+    command: ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ./app:/srv/app/app:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18.7-bookworm
+    env_file: .env
+    volumes:
+      - pgdata_dev:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata_dev:
