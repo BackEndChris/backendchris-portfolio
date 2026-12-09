@@ -2,7 +2,25 @@
 
 Source of the personal portfolio site for `backendchris.dev`: FastAPI, Jinja2, HTMX, Tailwind and PostgreSQL, deployed with Docker Compose.
 
-**Status:** early development (Phase 1, milestone 1.2: data model, migrations and seed). Nothing is deployed yet.
+**Status:** early development (Phase 1, milestone 1.3: public pages and design). Nothing is deployed yet.
+
+## Open the website locally
+
+Needs Docker Desktop running. From the repository folder (PowerShell):
+
+```powershell
+Copy-Item .env.example .env   # first time only; dummy development values
+docker compose -f compose.dev.yml up -d --build --wait
+docker compose -f compose.dev.yml exec app alembic upgrade head
+docker compose -f compose.dev.yml exec app python -m app.seed apply
+```
+
+Then open <http://127.0.0.1:8000> in your browser. For a phone-sized view press F12, then Ctrl+Shift+M,
+and choose a width of 375 px. Stop it with `docker compose -f compose.dev.yml down` (your data is kept).
+
+The stylesheet is built into the image, so rebuild (`up -d --build`) after changing templates or styles.
+After editing `content/seed.yaml`, existing rows only change with
+`docker compose -f compose.dev.yml exec app python -m app.seed replace --yes`.
 
 ## Local development
 

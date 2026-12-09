@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "macros.html" import prose %}
+{% block title %}{{ project.title }}{% endblock %}
+{% block content %}
+<p><a href="/projects">All projects</a></p>
+<div class="mt-6 mb-12 max-w-3xl">
+  <h1>{{ project.title }}</h1>
+  <p class="mt-4 text-xl leading-8 break-words">{{ project.summary }}</p>
+  {% if project.stack %}<p class="mt-4 text-sm leading-6 text-muted break-words">Stack: {{ project.stack }}</p>{% endif %}
+  {% if project.github_url is web_url %}<p class="mt-4"><a href="{{ project.github_url }}">Source on GitHub</a></p>{% endif %}
+</div>
+{% for label, text in sections %}
+<section class="section-row">
+  <h2>{{ label }}</h2>
+  <div class="section-body">{{ prose(text) }}</div>
+</section>
+{% endfor %}
+{% endblock %}

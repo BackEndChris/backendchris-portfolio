@@ -137,7 +137,8 @@ def test_committed_seed_file_applies_and_is_flagged_as_placeholder(db):
     run_seed(db, seed)
     assert run_seed(db, seed).inserted == []
     found = find_placeholders(db)
-    assert "content_slot.value (headline)" in found and "project.problem (pokemon)" in found
+    assert "content_slot.value (headline)" in found and "project.challenges (pokemon)" in found
+    assert "project.problem (pokemon)" not in found
     with Session(db) as s:
         assert s.get(models.ContentSlot, "name").value == "BackEndChris"
 

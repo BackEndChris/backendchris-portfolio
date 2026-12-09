@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | {{ site_name }}</title>
+  <link rel="stylesheet" href="/assets/site.css?v={{ asset_version }}">
+  <link rel="icon" href="data:,">
+</head>
+<body class="flex min-h-screen flex-col bg-white font-sans text-base leading-7 text-ink antialiased">
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:bg-white focus:p-2">Skip to content</a>
+
+  <header class="border-b border-rule">
+    <div class="page flex flex-wrap items-center justify-between gap-x-10 gap-y-3 py-4 md:py-[1.0625rem]">
+      <a href="/" class="text-[1.375rem] font-bold sm:text-[1.625rem] tracking-tight text-ink no-underline">{{ site_name }}</a>
+      <a href="/contact#cv" class="button button-primary button-small order-2 md:order-3">Request my CV</a>
+      <nav aria-label="Main" class="order-3 w-full md:order-2 md:ml-auto md:w-auto">
+        <ul class="flex gap-7 text-lg lg:gap-11 lg:text-[1.1875rem]">
+          {% for href, label in [("/about", "About"), ("/projects", "Projects"), ("/contact", "Contact")] %}
+          {% set current = request.url.path == href or (href == "/projects" and request.url.path.startswith("/projects/")) %}
+          <li><a href="{{ href }}" class="block py-1 text-ink {{ 'font-semibold' if current else 'no-underline' }}"{% if current %} aria-current="page"{% endif %}>{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="flex flex-1 flex-col">
+    {% block main %}
+    <div class="page py-12 lg:py-16">
+      {% block content %}{% endblock %}
+    </div>
+    {% endblock %}
+  </main>
+
+  <footer class="border-t border-rule bg-white">
+    <div class="page flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-8 text-muted">
+      <p class="flex flex-wrap items-center gap-x-3">
+        <span class="text-xl font-bold text-ink">{{ site_name }}</span>
+        {% if slots is defined and slots.role %}<span aria-hidden="true">·</span><span>{{ slots.role }}</span>{% endif %}
+      </p>
+      <p>© {{ current_year() }} {{ site_name }}. All rights reserved.</p>
+    </div>
+  </footer>
+</body>
+</html>

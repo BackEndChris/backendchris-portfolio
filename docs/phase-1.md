@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0 and M1.1 closed. M1.2 complete locally on branch `m1.2-data-model`, PR #2 open with green CI, awaiting merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0–M1.2 closed. M1.3 implemented on branch `m1.3-public-pages`; awaiting the owner's visual review and merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
 
 PRD exit criterion for this phase: public pages deploy from `main` as SHA-tagged images; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. Requirements snapshot: `requirements.md`.
 
@@ -151,3 +151,48 @@ See bottom section "Results log".
 ### M1.2 — remote CI (2026-12-09)
 - PR #2 (`m1.2-data-model` → `main`). [Run 48376850135](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48376850135) on `a982066`: `repo-hygiene` (19 commits scanned, no leaks), `lint-and-test` (66 passed), `container-smoke` (all PASS lines, seed second run inserted 0) — success.
 - Supersedes "not pushed / CI has not run" above. Merge awaits owner approval.
+
+### M1.2 — closed (2026-12-09)
+- PR #2 merged into `main` with owner approval: merge commit `b4035ab`.
+- CI on `main` for `b4035ab`: [run 48377323691](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48377323691), `repo-hygiene`, `lint-and-test`, `container-smoke` all success.
+- No automatic attribution in the merge commit or `main` history.
+
+## M1.3 — Public pages and design (branch `m1.3-public-pages`)
+
+### Acceptance criteria (defined before implementation)
+1. `/`, `/about`, `/projects`, `/projects/{slug}`, `/contact` are server-rendered from the database; editing a row changes the page without a rebuild. Friendly 404, 500 and 503 (database down) pages.
+2. "Request my CV" is visible on every page, including error pages, and links to `/contact`, which says requests open soon. No unfinished feature is presented as working (no "Try it live").
+3. A project with case-study content has a detail page with all PRD sections; a card-only project (LARP Finance) has none and links out only when `external_url` is set.
+4. Tailwind is built by a pinned standalone CLI whose SHA-256 is verified before use, locally and in the image. No Node, no third-party requests, no cookies; text is HTML-escaped; stored URLs are only linked when `https://`.
+5. Design follows the owner's reference image as described in `decisions/0003-visual-design.md` (revised 2026-12-09; replaces the 720 px single column). No horizontal scroll at 375, 768 or 1280 px on any page.
+6. Pokemon API and RouteWise case studies state only what their repositories show; experience-based sections stay marked `[PLACEHOLDER]` for the owner.
+7. Route tests assert real content; ruff, pytest, compose config, container smoke (pages and CSS), Gitleaks and CI pass.
+
+### Results — verified locally (2026-12-09)
+- `uv lock --check` rc 0; ruff check and format clean; `uv run pytest`: **89 passed**, 1 warning (Starlette/`httpx`). On this Windows machine pytest's default temp folder is not accessible, so `--basetemp` pointed at a scratch folder; no project setting changed.
+- `compose config -q` rc 0; `scripts/smoke_dev.sh` rc 0, including public pages 200, seeded content shown and the built stylesheet served.
+- Headless Chrome, 7 pages at 1280 px and 375 px (mobile emulation): `scrollWidth` equals the viewport on all 14 views; content column 720 px on desktop; computed body font `system-ui`; no request left `127.0.0.1`. Screenshots reviewed by eye.
+- Case-study text for Pokémon API and RouteWise was written from a read-only, shallow clone of both repositories; neither was modified and no code was run.
+
+### Needs the owner
+- Visual and usability review (required before merge).
+- Real text for headline, intro, bio, email, LinkedIn, skills, experience, education, photo; "Challenges" and "Lessons learned" for both case studies.
+- RouteWise is a private repository: no source link is shown, and its case study describes its design publicly. Confirm that is acceptable.
+
+### Notes and deviations
+- Added dependency: `jinja2` (approved stack). HTMX is still not included: nothing is interactive yet.
+- No photo yet; the home page shows one when the `photo` slot is set to a `/static/` path.
+- Meta description, Open Graph, sitemap, robots and the privacy page are M1.4.
+
+### M1.3 — remote CI (2026-12-09)
+- PR #3 (`m1.3-public-pages` → `main`), [run 48378922012](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48378922012): `repo-hygiene`, `lint-and-test`, `container-smoke` success.
+- Merge awaits the owner's visual review and approval.
+
+### M1.3 — design revision (2026-12-09)
+The owner set a reference image as the official visual target (`decisions/0003-visual-design.md`), replacing the 720 px column. The PRD, `CLAUDE.md` and `requirements.md` were updated; the PRD now lists every item the Phase 3 admin panel must manage, including certifications and media persistence.
+
+**Verified locally:** ruff clean; `uv run pytest` **92 passed**, 1 warning; `uv lock --check` and `compose config -q` rc 0; `scripts/smoke_dev.sh` rc 0 (the dev stack must be stopped first, as both use ports 8000 and 5433). Headless Chrome, 7 pages at 1280, 768 and 375 px: no horizontal scroll on any of 21 views, no external requests.
+
+**Reference comparison:** the image arrived after the first pass. The home page was rebuilt to match it (role label, headline as the main heading, photo caption, plain project columns, wider container, footer) and compared at 1448 px; differences are listed in decision 0003. New content slots: `role`, `projects_intro`. Verified after the rebuild: `uv run pytest` **93 passed**; `smoke_dev.sh` rc 0; 28 views (1448, 1280, 768, 375 px) without horizontal scroll or external requests.
+
+**Open:** owner visual approval is still required before merge. A certifications section on About arrives with its table (Phase 3).

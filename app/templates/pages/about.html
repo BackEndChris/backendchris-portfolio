@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros.html" import prose, period %}
+{% block title %}About{% endblock %}
+{% block content %}
+<h1 class="mb-10">About</h1>
+{% if slots.bio %}
+<div class="section-row">
+  <h2>Biography</h2>
+  <div class="section-body">{{ prose(slots.bio) }}</div>
+</div>
+{% endif %}
+
+{% if skill_groups %}
+<section class="section-row">
+  <h2>Skills</h2>
+  <dl class="section-body grid gap-6 sm:grid-cols-2">
+    {% for category, names in skill_groups %}
+    <div class="min-w-0">
+      <dt class="font-bold break-words">{{ category }}</dt>
+      <dd class="break-words">{{ names | join(", ") }}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+</section>
+{% endif %}
+
+<section class="section-row">
+  <h2>Experience</h2>
+  <div class="section-body space-y-8">
+    {% for job in experience %}
+    <article>
+      <h3 class="font-bold break-words">{{ job.title }}, {{ job.org }}</h3>
+      {{ period(job) }}
+      {{ prose(job.description) }}
+    </article>
+    {% else %}
+    <p class="text-muted">[PLACEHOLDER] Experience has not been added yet.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section-row">
+  <h2>Education</h2>
+  <div class="section-body space-y-8">
+    {% for course in education %}
+    <article>
+      <h3 class="font-bold break-words">{{ course.title }}, {{ course.school }}</h3>
+      {{ period(course) }}
+    </article>
+    {% else %}
+    <p class="text-muted">[PLACEHOLDER] Education has not been added yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
