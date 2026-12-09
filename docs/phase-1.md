@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0 closed (remote CI green on the corrected history, `77055d7`). M1.1 complete locally on branch `m1.1-app-skeleton`, awaiting owner review; remote CI pending publication.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0 and M1.1 closed. M1.2 complete locally on branch `m1.2-data-model`, awaiting owner review; not pushed, remote CI pending.** Production infrastructure (VPS) does not exist yet; all work is local.
 
 PRD exit criterion for this phase: public pages deploy from `main` as SHA-tagged images; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. Requirements snapshot: `requirements.md`.
 
@@ -40,7 +40,7 @@ Amendments: milestone-aware checks (no vacuous checks as evidence); isolated dis
 See bottom section "Results log".
 
 ## Public release checklist (gates any eventual production release)
-- [ ] No placeholder content or placeholder case-study claims remain
+- [ ] No placeholder content or placeholder case-study claims remain (`python -m app.seed check-placeholders` exits 0 on the production database)
 - [ ] Unfinished features hidden or removed (e.g. CV button destination reflects real functionality)
 - [ ] Remote CI green on the release commit
 - [ ] Production-dependent criteria run on the VPS (trusted proxy, rollback, HTTPS)
@@ -116,4 +116,34 @@ See bottom section "Results log".
 - PR #1 merged into `main` with owner approval: merge commit `fcfcc59`.
 - CI on `main` for `fcfcc59`: [run 48373495132](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48373495132), `repo-hygiene`, `lint-and-test`, `container-smoke` all success.
 - No automatic attribution in the merge commit or `main` history.
-- The status line at the top of this file is superseded by this entry.
+
+## M1.2 — Data model, migrations and seed (branch `m1.2-data-model`)
+
+### Acceptance criteria (defined before implementation)
+1. SQLAlchemy 2.0 models for `content_slot`, `skill`, `experience`, `education`, `project`, `setting`, plus `seed_record` (seed bookkeeping). Admin and CV tables stay deferred.
+2. The database itself enforces integrity: not-blank text, key/slug formats, non-negative sort order, end date not before start date, `https://` external links, uniqueness. Each constraint has a test that violates it.
+3. Alembic initial migration: applies to an empty database, downgrades to empty, re-applies; no drift between models and migrated schema; constraint names match.
+4. Seed is atomic, validated and idempotent: a second run changes nothing; edited rows are preserved; deleted seeded rows are not resurrected; admin-created rows are never touched. Replacing content needs the separate `replace --yes` operation.
+5. Test isolation: tests run only against a `_test` database, verified both on the URL (no overriding query parameters) and by the connected server's `current_database()` before any destructive statement; the dev database is never touched.
+6. Placeholders are marked `[PLACEHOLDER]` and a command detects them (release gate).
+7. Image includes migrations and seed content; migrate and seed work inside the container; ruff, pytest, compose config, smoke test, Gitleaks and CI pass.
+
+### Results — verified locally (2026-12-09)
+- `uv lock --check` rc 0; `ruff check` "All checks passed!"; `ruff format --check` "24 files already formatted".
+- `uv run pytest`: **66 passed**, none skipped, 1 warning (Starlette/`httpx`, unchanged from M1.1). Includes: migration upgrade/downgrade/upgrade, model-migration drift (types and server defaults), constraint-name parity, one violation test per check/unique constraint (26, plus a completeness test), seed idempotence/edit/deletion/atomicity/CLI tests, both test-database guards.
+- After the test runs the dev database `portfolio_dev` still had 0 tables (never touched).
+- `docker compose -f compose.dev.yml config -q` rc 0.
+- `bash scripts/smoke_dev.sh` rc 0: migrations applied in the container; seed first run inserted 8, second run inserted 0 / replaced 0 / unchanged 8; health, readiness, non-root and DB outage/recovery checks as in M1.1.
+
+### Needs remote CI (not verified)
+- Branch not pushed; CI has not run on M1.2.
+
+### Needs the VPS
+- Running migrations as part of a deploy, and old-image rollback against a migrated schema, are M1.5 work.
+
+### Notes and deviations
+- `seed_key` columns and a `seed_record` table are additions to the PRD data model (decision 0002).
+- Experience and education seed lists are empty rather than containing invented dates and employers.
+- No `check-placeholders` gate in CI: placeholders are expected during Phase 1; the command is for the release checklist.
+- `/ready` still checks database reachability only, not the migration revision.
+- Migrations are run explicitly (`alembic upgrade head`), never automatically at app start.
