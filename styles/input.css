@@ -1,0 +1,34 @@
+/* Built by scripts/tailwind.py into assets/site.css. Only classes used in the templates are emitted. */
+@import "tailwindcss" source(none);
+@source "../app/templates";
+
+@theme {
+  /* System fonts only: nothing is downloaded. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #151515;
+  --color-muted: #525252;
+  --color-rule: #e5e5e5;
+  --color-accent: #1d4ed8; /* the single accent: links and the CV button */
+}
+
+@layer base {
+  a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  h1 {
+    font-size: var(--text-3xl);
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  h2 {
+    font-size: var(--text-xl);
+    line-height: 1.3;
+    font-weight: 700;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

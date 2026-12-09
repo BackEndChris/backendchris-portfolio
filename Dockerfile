@@ -9,6 +9,14 @@ WORKDIR /build
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
+FROM ${PYTHON_IMAGE} AS styles
+# Builds the stylesheet with the pinned, checksum-verified Tailwind binary. Nothing else is kept.
+WORKDIR /build
+COPY scripts/tailwind.py ./scripts/
+COPY styles ./styles
+COPY app/templates ./app/templates
+RUN python scripts/tailwind.py
+
 FROM ${PYTHON_IMAGE} AS runtime
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
 COPY --from=builder /opt/venv /opt/venv
@@ -18,6 +26,7 @@ COPY app ./app
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY content ./content
+COPY --from=styles /build/assets ./assets
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \

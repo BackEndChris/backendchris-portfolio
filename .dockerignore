@@ -8,5 +8,7 @@ __pycache__
 .pytest_cache
 .ruff_cache
 tests
+assets
+bin
 docs
 *.md
