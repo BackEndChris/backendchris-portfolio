@@ -1,0 +1,48 @@
+# CLAUDE.md
+
+`backendchris-portfolio`: the personal portfolio at `backendchris.dev`. FastAPI + Jinja2 + HTMX + Tailwind + PostgreSQL; one repo, one deployment unit. Goal: help the owner get a backend software-engineering job; the site leads with backend work.
+
+## Start of every session
+Read `docs/phase-1.md` (current milestone, status, blockers, open decisions). `docs/requirements.md` is the sanitized in-repo snapshot of requirements. The authoritative PRD is outside this repo: `C:\Projects_2\BackEndChris\Personal Portfolio Website — PRD & Roadmap.md`; if they differ, the external PRD wins and the snapshot is corrected. Read only what the milestone touches; do not re-read the whole codebase.
+
+## Responsibility boundaries
+- This repo owns the portfolio app: code, Dockerfile, `compose.yml`, CI, `deploy.sh`, `ROLLBACK.md`, tests.
+- `backendchris-infra` (separate repo/conversation) owns server, networking, Caddy/HTTPS, monitoring, backups, DR. **Never modify, commit to or push it.** Needs from infra go into `docs/infra-handoff.md` for the owner to relay.
+- Pokémon API and RouteWise are independent services/repos, integrated only through server-side HTTP clients (Phase 5). LARP Finance is only an external card/link.
+- Planning/architecture come from the owner and ChatGPT; the owner has final approval on major decisions.
+
+## Hard rules
+- **Approval first:** anything paid, account sign-ups, pushing to GitHub (separate gate), publishing images to GHCR (separate gate), public deploys, provisioning, new dependencies outside the approved list, architecture or scope changes. The owner enters credentials and payment details; never do so.
+- **Scope frozen to PRD v1.** No React/Next.js/Node app runtime/Kubernetes/component kits without approval. Every dependency and abstraction needs a stated reason; add dependencies in the milestone that first uses them.
+- **No secrets in Git or images.** Only `.env.example` with dummy values. Gitleaks on full history. Seed content is public CV-level information only.
+- **Git:** repo-local identity `304614883+BackEndChris@users.noreply.github.com`; never touch global Git config. Focused commits. After M1.0 bootstrap: one short-lived branch per milestone, PR into `main`.
+- **Local only** until production infra exists: no public deploys.
+- **Placeholders** (case-study claims, unfinished features, dummy content) must be clearly marked and must never reach a public production release; the release checklist in `docs/phase-1.md` gates this.
+- Lasting decisions get a record in `docs/decisions/` (context, decision, why, alternatives, consequences).
+
+## Architecture constraints
+- Container `portfolio-app`, port `8000`; production `compose.yml` publishes no ports, joins external network `web`, DB only on a private network.
+- Uvicorn: `--proxy-headers --forwarded-allow-ips 172.30.0.2` (Caddy's fixed address, infra ADR 0004).
+- Images tagged by commit SHA/release tag, never `latest`; exact base-image pins; non-root. Public image pulls should need no registry auth unless genuinely necessary.
+- `/health` = process up; `/ready` = DB reachable. Migrations are backward compatible: the previous image must run on the new schema (verified at M1.5).
+- Phase 1 public pages: server-rendered, **no cookies**, no third-party requests, self-hosted assets. (Future authenticated admin may use secure session cookies.) IPv4-only v1.
+- Sync SQLAlchemy 2.0 + psycopg 3 + Alembic; Tailwind via pinned, checksum-verified standalone CLI; Python deps via `uv` (`uv.lock` committed); system font stack.
+- Design: ~720 px single column, near-black on white, one accent; no gradients, glows, glassmorphism, emoji headings or stock illustrations.
+
+## Testing and checks (milestone-aware)
+- Run only the checks that apply to what the milestone has introduced; each milestone's list is in `docs/phase-1.md`. Never require a file or component before its milestone, and never count an empty, skipped or vacuous check (zero tests collected, nothing linted) as evidence that functionality works.
+- Always applicable: Gitleaks on full history: `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact`; `uv lock --check`.
+- Once introduced: ruff, pytest, `docker compose config -q`, container smoke tests (see phase doc).
+- **Database tests** use a dedicated, disposable test database (name must contain `_test`; the fixture refuses to run otherwise and never connects to the dev or production database). They create and drop their own schema.
+- **Seed** is idempotent and non-destructive: it inserts missing content and never overwrites existing rows; replacing content requires an explicit, separately named operation.
+- **Browser-level tests** (Playwright or similar) are added only in the milestone that first ships interactive behaviour, and are scoped to that behaviour.
+- Windows Git Bash: `MSYS_NO_PATHCONV=1` for docker commands with container paths.
+
+## Milestone workflow
+1. Define acceptance criteria in `docs/phase-1.md` before implementing.
+2. Record results as **Verified locally** (command + actual output summary), **Needs remote CI**, or **Needs the VPS**. Never tick a VPS/remote item from a local run. Remote CI is verified after publication and is required before formal closure.
+3. Log deviations with date and reason.
+4. Stop at each acceptance gate for owner review.
+
+## Working style
+Explain unfamiliar concepts briefly (problem solved, why used). Economical context. Report faithfully: failures with output; skipped steps stated.

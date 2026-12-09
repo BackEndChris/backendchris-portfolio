@@ -1,0 +1,57 @@
+# Phase 1: Portfolio application (local development)
+
+Status: **M1.0 complete locally, awaiting owner review.** Production infrastructure (VPS) does not exist yet; all work is local.
+
+PRD exit criterion for this phase: public pages deploy from `main` as SHA-tagged images; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. Requirements snapshot: `requirements.md`.
+
+Out of Phase 1: admin + TOTP, CV request flow, project demos, analytics, backups/monitoring (infra).
+
+## Approved decisions (2026-12-09)
+D1 temporary CV button links to `/contact` · D2 YAML seed, public info only · D3 sync SQLAlchemy + psycopg 3 · D4 pinned, checksum-verified standalone Tailwind CLI · D5 system fonts · D6 app-owned deploy/rollback tooling, infra owns server prerequisites (contract in `infra-handoff.md`, pending infra confirmation) · D7 milestone branches + PRs after bootstrap · D8 separate approval gates for GitHub push and GHCR publication · D9 repo-local noreply Git identity · D10 no LICENSE for now · D11 placeholders first; accurate case studies prepared in M1.3 with targeted repo inspection only when needed.
+
+Amendments: milestone-aware checks (no vacuous checks as evidence); isolated disposable test databases; idempotent non-destructive seed; backward-compatible migrations verified by old-image rollback at M1.5; browser tests only when interactivity ships; sanitized requirements snapshot; no-cookie rule applies to Phase 1 public pages only; placeholders excluded from public production release; no GHCR auth for pulls unless necessary.
+
+## Verification vocabulary
+- **Verified locally**: command run, output observed.
+- **Needs remote CI**: requires the repo to be published; mandatory before formal milestone closure.
+- **Needs the VPS**: cannot be satisfied by local work.
+
+## Milestones
+
+| # | Milestone | Mandatory checks at this milestone |
+|---|---|---|
+| 1.0 | Repo bootstrap | Gitleaks full history; `uv lock --check`; CI workflow present |
+| 1.1 | App skeleton + Docker | + ruff, pytest (collected > 0), `docker compose -f compose.dev.yml config -q`, container healthy, `/ready` 503 when DB down |
+| 1.2 | Data model, migrations, seed | + Alembic upgrade/downgrade/no-drift test, seed idempotence tests (second run changes nothing; edited rows preserved), test-DB isolation guard test |
+| 1.3 | Public pages + design | + route tests asserting real content, 375 px layout check, Tailwind build with checksum verification; accurate case-study content |
+| 1.4 | SEO, privacy, quality | + meta/OG/sitemap/robots tests, no `Set-Cookie` and no third-party requests on public pages, Lighthouse mobile ≥ 90 recorded |
+| 1.5 | Production-shaped packaging, deploy/rollback | + `docker compose config -q` (prod), no published ports, resource limits via `docker inspect`, volume survives `down`/`up`, SHA-tagged build (no push), `deploy.sh` auto-rollback rehearsal, **rollback to previous image verified against migrated schema**, `ROLLBACK.md` with limits and recovery |
+
+### M1.0 acceptance criteria
+1. `backendchris-portfolio` is an independent Git repo (branch `main`), separate from `backendchris-infra`; repo-local noreply identity set; global config untouched.
+2. `.gitignore`/`.gitattributes` exclude secrets, env files, caches, built CSS; no secrets in history.
+3. `CLAUDE.md`, `README.md`, `docs/phase-1.md`, `docs/requirements.md`, `docs/infra-handoff.md`, `docs/decisions/` exist.
+4. `uv` project (Python 3.13) with committed lockfile; `uv lock --check` passes. No runtime dependencies yet.
+5. CI workflow runs Gitleaks (full history) and `uv lock --check` only; it adds no checks for components that don't exist yet.
+6. Gitleaks passes locally on the full history.
+7. Focused local commits; nothing pushed.
+
+### M1.0 results
+See bottom section "Results log".
+
+## Public release checklist (gates any eventual production release)
+- [ ] No placeholder content or placeholder case-study claims remain
+- [ ] Unfinished features hidden or removed (e.g. CV button destination reflects real functionality)
+- [ ] Remote CI green on the release commit
+- [ ] Production-dependent criteria run on the VPS (trusted proxy, rollback, HTTPS)
+- [ ] Owner approval for public deploy
+
+## Publication requirements (outstanding)
+- GitHub push to `https://github.com/BackEndChris/backendchris-portfolio` requires owner approval. Remote CI result must then be read and recorded before M1.0 is formally closed.
+- GHCR publication: separate approval; not before the first deploy. Package visibility to be public so pulls need no auth.
+- No LICENSE (D10) means default copyright applies although the repo will be public; revisit before launch.
+
+## Deviations and notes
+- 2026-12-09: ruff/pytest are not installed in M1.0 (no Python code yet); added in M1.1 with their first use.
+
+## Results log
