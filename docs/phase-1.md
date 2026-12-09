@@ -164,7 +164,7 @@ See bottom section "Results log".
 2. "Request my CV" is visible on every page, including error pages, and links to `/contact`, which says requests open soon. No unfinished feature is presented as working (no "Try it live").
 3. A project with case-study content has a detail page with all PRD sections; a card-only project (LARP Finance) has none and links out only when `external_url` is set.
 4. Tailwind is built by a pinned standalone CLI whose SHA-256 is verified before use, locally and in the image. No Node, no third-party requests, no cookies; text is HTML-escaped; stored URLs are only linked when `https://`.
-5. Design follows the PRD rules (about 720 px single column, system font, near-black on white, one accent, no gradients/glow/emoji). No horizontal scroll at 375 px on any page.
+5. Design follows the owner's reference image as described in `decisions/0003-visual-design.md` (revised 2026-12-09; replaces the 720 px single column). No horizontal scroll at 375, 768 or 1280 px on any page.
 6. Pokemon API and RouteWise case studies state only what their repositories show; experience-based sections stay marked `[PLACEHOLDER]` for the owner.
 7. Route tests assert real content; ruff, pytest, compose config, container smoke (pages and CSS), Gitleaks and CI pass.
 
@@ -187,3 +187,10 @@ See bottom section "Results log".
 ### M1.3 — remote CI (2026-12-09)
 - PR #3 (`m1.3-public-pages` → `main`), [run 48378922012](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48378922012): `repo-hygiene`, `lint-and-test`, `container-smoke` success.
 - Merge awaits the owner's visual review and approval.
+
+### M1.3 — design revision (2026-12-09)
+The owner set a reference image as the official visual target (`decisions/0003-visual-design.md`), replacing the 720 px column. The PRD, `CLAUDE.md` and `requirements.md` were updated; the PRD now lists every item the Phase 3 admin panel must manage, including certifications and media persistence.
+
+**Verified locally:** ruff clean; `uv run pytest` **92 passed**, 1 warning; `uv lock --check` and `compose config -q` rc 0; `scripts/smoke_dev.sh` rc 0 (the dev stack must be stopped first, as both use ports 8000 and 5433). Headless Chrome, 7 pages at 1280, 768 and 375 px: no horizontal scroll on any of 21 views, no external requests.
+
+**Open:** the reference image did not reach the implementing session, so the layout follows the written description; proportions, spacing and type are not yet compared with the image. Owner visual approval is still required before merge. A certifications section on About arrives with its table (Phase 3).

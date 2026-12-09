@@ -45,7 +45,8 @@ This authorization never overrides the security, privacy, attribution or reposit
 - `/health` = process up; `/ready` = DB reachable. Migrations are backward compatible: the previous image must run on the new schema (verified at M1.5).
 - Phase 1 public pages: server-rendered, **no cookies**, no third-party requests, self-hosted assets. (Future authenticated admin may use secure session cookies.) IPv4-only v1.
 - Sync SQLAlchemy 2.0 + psycopg 3 + Alembic; Tailwind via pinned, checksum-verified standalone CLI; Python deps via `uv` (`uv.lock` committed); system font stack.
-- Design: ~720 px single column, near-black on white, one accent; no gradients, glows, glassmorphism, emoji headings or stock illustrations.
+- Design (owner-approved reference image, `docs/decisions/0003-visual-design.md`): professional, understated, spacious, visually structured. White header; two-column desktop hero with a large square photo; light-grey projects band with three columns and thin separators; white footer. Responsive on tablet and phone, one system typeface, near-black text, one accent. No gradients, glassmorphism, glows, unnecessary shadows, animations, emoji headings or decorative illustrations. The reference governs looks only, never content.
+- All personal and portfolio content must stay editable data (database or media volume) so the Phase 3 admin panel can manage it without a code change; never hardcode it in templates. Do not build the admin panel before its phase.
 
 ## Testing and checks (milestone-aware)
 - Run only the checks that apply to what the milestone has introduced; each milestone's list is in `docs/phase-1.md`. Never require a file or component before its milestone, and never count an empty, skipped or vacuous check (zero tests collected, nothing linted) as evidence that functionality works.

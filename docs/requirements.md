@@ -26,10 +26,13 @@ Public personal website for recruiters, hiring managers and technical interviewe
 Python, FastAPI, Jinja2, HTMX, plain Tailwind, PostgreSQL, SQLAlchemy 2.0 + Alembic, Pydantic, uv, pytest, ruff, Docker Compose, GitHub Actions. No React/Next.js/Kubernetes.
 
 ## Frontend style
-Single ~720 px column, whitespace, one typeface in two weights, near-black on white, one accent colour; no gradients, glows, glassmorphism, emoji headings, blobs or stock illustrations; real content over decoration. Lighthouse 90+.
+Owner-approved reference image (2026-12-09, see `decisions/0003-visual-design.md`): white header; two-column desktop hero with a large square profile photo; light-grey projects band with three separated columns; responsive; one typeface in two weights, near-black text, one accent; no gradients, glows, glassmorphism, unnecessary shadows, animations, emoji headings or decorative illustrations; real content over decoration. Lighthouse 90+.
+
+## Content management (Phase 3 admin panel)
+Without a source change, commit or redeployment: profile picture (upload, replace, remove), display name, headline, introduction, biography, skills, projects, case studies, experience, education, certifications, contact details, social links, CV replacement. Uploaded media persists across container recreation and deployments. The seed file only fills an empty site.
 
 ## Data model (portfolio DB)
-`admin_user`, `content_slot`, `skill`, `experience`, `education`, `project`, `cv_file`, `cv_request`, `setting`. Phase 1 needs only the content tables; admin/CV tables arrive with their phases.
+`admin_user`, `content_slot`, `skill`, `experience`, `education`, `certification`, `project`, `media_file`, `cv_file`, `cv_request`, `setting`. Phase 1 needs only the content tables; admin/CV tables arrive with their phases.
 
 ## Roadmap (PRD numbering)
 1 Server (infra repo) · 2 Portfolio public pages + deploy (this phase) · 3 Admin panel · 4 CV requests · 5 Project APIs and demos · 6 Demos live + launch readiness.
