@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0 and M1.1 closed. M1.2 complete locally on branch `m1.2-data-model`, PR #2 open with green CI, awaiting merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0, M1.1 and M1.2 closed. M1.3 not started (needs owner approval).** Production infrastructure (VPS) does not exist yet; all work is local.
 
 PRD exit criterion for this phase: public pages deploy from `main` as SHA-tagged images; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. Requirements snapshot: `requirements.md`.
 
@@ -151,3 +151,8 @@ See bottom section "Results log".
 ### M1.2 — remote CI (2026-12-09)
 - PR #2 (`m1.2-data-model` → `main`). [Run 48376850135](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48376850135) on `a982066`: `repo-hygiene` (19 commits scanned, no leaks), `lint-and-test` (66 passed), `container-smoke` (all PASS lines, seed second run inserted 0) — success.
 - Supersedes "not pushed / CI has not run" above. Merge awaits owner approval.
+
+### M1.2 — closed (2026-12-09)
+- PR #2 merged into `main` with owner approval: merge commit `b4035ab`.
+- CI on `main` for `b4035ab`: [run 48377323691](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48377323691), `repo-hygiene`, `lint-and-test`, `container-smoke` all success.
+- No automatic attribution in the merge commit or `main` history.
