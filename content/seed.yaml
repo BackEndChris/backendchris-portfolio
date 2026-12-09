@@ -1,13 +1,20 @@
 # Public site content only: nothing here that would not belong on a public CV. This repo is public.
 # Text marked [PLACEHOLDER] must be replaced before any public release
 # (check with: python -m app.seed check-placeholders).
-# `apply` only adds items that were never seeded before; editing this file does not change existing rows.
+# `apply` only adds items that were never seeded before; editing this file does not change existing rows
+# (use `replace --yes` for that).
+#
+# Case-study text states only what the project repositories showed on 2026-12-09. Challenges and lessons
+# are personal experience, so they are left for the owner to write.
 
 content_slots:
   name: BackEndChris
   headline: "[PLACEHOLDER] Backend developer headline"
-  intro: "[PLACEHOLDER] Short introduction."
+  intro: "[PLACEHOLDER] Short introduction: what you build and the role you are looking for."
   bio: "[PLACEHOLDER] Longer biography."
+  contact_email: "[PLACEHOLDER] Contact email"
+  linkedin_url: "[PLACEHOLDER] LinkedIn profile link"
+  github_url: https://github.com/BackEndChris
 
 skills:
   - key: placeholder-skill
@@ -23,33 +30,64 @@ education: []
 
 projects:
   - slug: pokemon
-    title: Pokemon API
-    summary: "[PLACEHOLDER] One-line summary."
-    stack: "[PLACEHOLDER] Stack"
-    problem: "[PLACEHOLDER] Problem"
-    architecture: "[PLACEHOLDER] Architecture"
-    decisions: "[PLACEHOLDER] Technical decisions"
-    challenges: "[PLACEHOLDER] Challenges"
-    trade_offs: "[PLACEHOLDER] Trade-offs"
-    testing: "[PLACEHOLDER] Testing"
-    lessons: "[PLACEHOLDER] Lessons learned"
+    title: Pokémon API
+    summary: A REST API for creating and managing Pokémon-style creatures, with accounts and per-user ownership.
+    stack: Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Pydantic, JWT, bcrypt, Pillow, pytest
+    github_url: https://github.com/BackEndChris/pokemon_api
+    problem: |-
+      Users register, log in and create creatures of 18 types. The server calculates their stats and moves, accepts image uploads, and lets each user change only the creatures they own.
+    architecture: |-
+      A FastAPI application with PostgreSQL behind SQLAlchemy. Authentication, creature routes, stat and move rules, image handling and rate limiting live in separate modules. Schema changes are Alembic migrations, and the interactive API documentation is generated from the code.
+    decisions: |-
+      Passwords are hashed with bcrypt and never trimmed or silently truncated. A login for an unknown user still performs a password check, and returns the same message as a wrong password.
+
+      Usernames are unique regardless of case, enforced by a database index.
+
+      Stats get a random variation once, at creation, and are stored, so reading or renaming a creature never rerolls them. Levels cannot be lowered, so move-learning chances cannot be replayed.
+
+      Uploaded images are checked by content rather than file extension, limited in size and pixel count, and re-encoded, which drops metadata and trailing data.
+    challenges: "[PLACEHOLDER] Challenges, in your own words."
+    trade_offs: |-
+      Rate limits are kept in process memory: no extra service to run, but they are not shared between processes and reset on restart.
+
+      Lists use offset pagination: simple, but pages can shift while rows are added or deleted.
+
+      Stat and move rules are deliberately simplified and are not the official game's.
+    testing: |-
+      pytest suites cover the API, authentication and security cases, uploads, rate limits, moves, stats, configuration and migrations. The tests require explicit test settings and refuse to run against a database whose name does not mark it as a test database.
+    lessons: "[PLACEHOLDER] Lessons learned, in your own words."
     sort_order: 1
 
   - slug: routewise
     title: RouteWise
-    summary: "[PLACEHOLDER] One-line summary."
-    stack: "[PLACEHOLDER] Stack"
-    problem: "[PLACEHOLDER] Problem"
-    architecture: "[PLACEHOLDER] Architecture"
-    decisions: "[PLACEHOLDER] Technical decisions"
-    challenges: "[PLACEHOLDER] Challenges"
-    trade_offs: "[PLACEHOLDER] Trade-offs"
-    testing: "[PLACEHOLDER] Testing"
-    lessons: "[PLACEHOLDER] Lessons learned"
+    summary: Compares the estimated cost of a trip by car, plane, train and coach.
+    stack: Python, FastAPI, httpx, Pydantic, Jinja2, pytest
+    problem: |-
+      Comparing travel options means combining sources of very different quality: live flight quotes, driving distance and current fuel prices, and ticket prices that are not available as data. RouteWise returns one ranked comparison and says how each number was obtained.
+    architecture: |-
+      Thin FastAPI routes call a comparison service, which runs the ground and flight lookups concurrently. Each outside provider (routing and geocoding, flights, fuel stations) has its own adapter with shared error handling. A small server-rendered page and a JSON endpoint use the same logic.
+    decisions: |-
+      If one provider fails, the response still contains the other results and names what is missing.
+
+      Money is calculated with decimal arithmetic and returned as strings, so no precision is lost.
+
+      Every option states its price basis: provider quote, fuel calculation or distance-based guess. Train and coach figures are labelled estimates with a range, not bookable fares.
+
+      Only idempotent requests are retried after a timeout; paid flight searches never are. Fuel prices are cached and requests are spaced out to respect the provider's limit.
+    challenges: "[PLACEHOLDER] Challenges, in your own words."
+    trade_offs: |-
+      The fuel-price cache and request cooldown live in memory, so the app must run as a single process until they are shared.
+
+      Train and coach prices come from a simple distance formula with stated assumptions, not from timetables or live fares.
+
+      There is no database, and the project is not deployed yet.
+    testing: |-
+      pytest tests replace the HTTP transport, so they run without real keys or paid calls. They cover price arithmetic, ranking, partial failures, timeouts, caching and the web page. Mocked tests do not show that live results are accurate.
+    lessons: "[PLACEHOLDER] Lessons learned, in your own words."
     sort_order: 2
 
   # Card only, no case study. external_url is added once the site is ready to link to.
   - slug: larp-finance
     title: LARP Finance
-    summary: "[PLACEHOLDER] One-line summary."
+    summary: A virtual investment simulator built with FastAPI and PostgreSQL.
     sort_order: 3
