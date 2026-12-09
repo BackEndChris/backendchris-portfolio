@@ -106,3 +106,8 @@ See bottom section "Results log".
 - Starlette warns that `httpx` in `TestClient` is deprecated in favour of `httpx2`. Left as is (not approved dependency change); revisit if it becomes an error.
 - The `tests/` and docs are excluded from the image via `.dockerignore`.
 - Jinja2 was not added: first used in M1.3.
+
+### M1.1 — remote CI (2026-12-09)
+- PR #1 (`m1.1-app-skeleton` → `main`). Workflow run [48367582864](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48367582864) on `d9ebde3`: `repo-hygiene`, `lint-and-test`, `container-smoke` all **success**. The container-smoke job's `--wait` and port assumptions held on the GitHub runner.
+- No automatic attribution in the PR's commits, title or description (checked after the run).
+- Merge awaits owner approval; M1.1 closes formally after the merge commit's CI on `main` is read.
