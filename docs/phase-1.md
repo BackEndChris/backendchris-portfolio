@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0–M1.2 closed. M1.3 implemented on branch `m1.3-public-pages`; awaiting the owner's visual review and merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0–M1.3 closed. M1.4 (SEO, privacy, quality) not started; it needs owner approval.** Production infrastructure (VPS) does not exist yet; all work is local.
 
 PRD exit criterion for this phase: public pages deploy from `main` as SHA-tagged images; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. Requirements snapshot: `requirements.md`.
 
@@ -196,3 +196,9 @@ The owner set a reference image as the official visual target (`decisions/0003-v
 **Reference comparison:** the image arrived after the first pass. The home page was rebuilt to match it (role label, headline as the main heading, photo caption, plain project columns, wider container, footer) and compared at 1448 px; differences are listed in decision 0003. New content slots: `role`, `projects_intro`. Verified after the rebuild: `uv run pytest` **93 passed**; `smoke_dev.sh` rc 0; 28 views (1448, 1280, 768, 375 px) without horizontal scroll or external requests.
 
 **Open:** owner visual approval is still required before merge. A certifications section on About arrives with its table (Phase 3).
+
+### M1.3 — closed (2026-12-09)
+- Owner reviewed the site and approved the merge. PR #3 merged into `main`: merge commit `2d3def1`.
+- CI on `main` for `2d3def1`: [run 48409725694](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48409725694), `repo-hygiene`, `lint-and-test`, `container-smoke` all success.
+- No automatic attribution in the merge commit or `main` history.
+- Still placeholders (release checklist): photo, headline, introduction, projects introduction, biography, email, LinkedIn, skills, experience, education, case-study challenges and lessons.
