@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Contact{% endblock %}
 {% block content %}
-<h1>Contact</h1>
-<dl class="mt-6 space-y-4">
+<h1 class="mb-10">Contact</h1>
+<div class="section-row">
+<h2>Get in touch</h2>
+<dl class="section-body space-y-5">
   {% if slots.contact_email %}
   <div>
     <dt class="font-bold">Email</dt>
@@ -18,9 +20,10 @@
   {% endif %}
   {% endfor %}
 </dl>
+</div>
 
-<section id="cv" class="mt-12 border-t border-rule pt-8">
+<section id="cv" class="section-row">
   <h2>Request my CV</h2>
-  <p class="mt-4">CV requests open soon. Until then, please get in touch through one of the links above.</p>
+  <p class="section-body">CV requests open soon. Until then, please get in touch through one of the links above.</p>
 </section>
 {% endblock %}

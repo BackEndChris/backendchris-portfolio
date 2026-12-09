@@ -158,4 +158,33 @@ def test_home_links_to_case_studies_where_they_exist(site):
     client, _ = site
     text = client.get("/").text
     assert 'href="/projects/pokemon"' in text and 'href="/projects/routewise"' in text
-    assert 'href="/projects#larp-finance"' in text
+    assert 'href="/projects/larp-finance"' not in text
+
+
+def test_home_hero_and_project_columns(site):
+    client, _ = site
+    text = client.get("/").text
+    assert ">[PLACEHOLDER]</div>" in text and "<img" not in text
+    assert re.search(r'<a href="/projects"[^>]*>View my projects</a>', text)
+    assert re.search(r'<a href="/about"[^>]*>About me</a>', text)
+    for title in ["Pokémon API", "RouteWise", "LARP Finance"]:
+        assert re.search(rf"<h3[^>]*>{title}</h3>", text)
+    assert "Python, FastAPI, PostgreSQL</p>" in text and "httpx" in text
+
+
+def test_photo_slot_replaces_the_placeholder_and_removal_restores_it(site):
+    client, engine = site
+    with Session(engine) as s, s.begin():
+        s.add(models.ContentSlot(key="photo", value="/static/photo.jpg"))
+    text = client.get("/").text
+    assert '<img src="/static/photo.jpg"' in text and ">[PLACEHOLDER]</div>" not in text
+    with Session(engine) as s, s.begin():
+        s.delete(s.get(models.ContentSlot, "photo"))
+    assert ">[PLACEHOLDER]</div>" in client.get("/").text
+
+
+def test_display_name_comes_from_the_database(site):
+    client, engine = site
+    set_slot(engine, "name", "Another Name")
+    text = client.get("/about").text
+    assert "About | Another Name" in text and ">Another Name</a>" in text

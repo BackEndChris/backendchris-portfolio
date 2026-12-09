@@ -10,7 +10,10 @@
 content_slots:
   name: BackEndChris
   headline: "[PLACEHOLDER] Backend developer headline"
-  intro: "[PLACEHOLDER] Short introduction: what you build and the role you are looking for."
+  intro: |-
+    [PLACEHOLDER] Short introduction: what you build and the role you are looking for.
+
+    [PLACEHOLDER] Second paragraph: how you work and what you are learning.
   bio: "[PLACEHOLDER] Longer biography."
   contact_email: "[PLACEHOLDER] Contact email"
   linkedin_url: "[PLACEHOLDER] LinkedIn profile link"
@@ -90,4 +93,5 @@ projects:
   - slug: larp-finance
     title: LARP Finance
     summary: A virtual investment simulator built with FastAPI and PostgreSQL.
+    stack: Python, FastAPI, PostgreSQL
     sort_order: 3

@@ -1,25 +1,30 @@
 {% extends "base.html" %}
-{% from "macros.html" import prose %}
+{% from "macros.html" import prose, project_columns %}
 {% block title %}Home{% endblock %}
-{% block content %}
-{% if slots.photo and slots.photo.startswith("/static/") %}
-<img src="{{ slots.photo }}" alt="Portrait of {{ site_name }}" width="128" height="128" class="mb-6 size-32 rounded-full object-cover">
-{% endif %}
-<h1>{{ slots.name or site_name }}</h1>
-{% if slots.headline %}<p class="mt-2 text-xl break-words">{{ slots.headline }}</p>{% endif %}
-{% if slots.intro %}{{ prose(slots.intro) }}{% endif %}
+{% block main %}
+<section class="page grid items-center gap-10 py-10 md:grid-cols-2 lg:gap-20 lg:py-20">
+  {% if slots.photo and slots.photo.startswith("/static/") %}
+  <img src="{{ slots.photo }}" alt="Portrait of {{ site_name }}" width="512" height="512" class="aspect-square w-full max-w-lg rounded-lg object-cover">
+  {% else %}
+  <div class="flex aspect-square w-full max-w-lg items-center justify-center rounded-lg border border-rule bg-surface text-muted">[PLACEHOLDER]</div>
+  {% endif %}
+  <div class="min-w-0">
+    <h1 class="lg:text-5xl">{{ slots.name or site_name }}</h1>
+    {% if slots.headline %}<p class="mt-4 text-xl leading-8 break-words lg:text-2xl">{{ slots.headline }}</p>{% endif %}
+    {% if slots.intro %}<div class="mt-2 text-muted lg:text-lg lg:leading-8">{{ prose(slots.intro) }}</div>{% endif %}
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="/projects" class="button button-primary">View my projects</a>
+      <a href="/about" class="button button-secondary">About me</a>
+    </div>
+  </div>
+</section>
 
 {% if projects %}
-<section class="mt-12" aria-labelledby="projects-heading">
-  <h2 id="projects-heading">Projects</h2>
-  <ul class="mt-4 divide-y divide-rule border-y border-rule">
-    {% for project in projects %}
-    <li class="py-4">
-      <a href="{{ '/projects/' ~ project.slug if project.slug in case_studies else '/projects#' ~ project.slug }}" class="font-bold">{{ project.title }}</a>
-      <p class="break-words">{{ project.summary }}</p>
-    </li>
-    {% endfor %}
-  </ul>
+<section class="border-t border-rule bg-surface" aria-labelledby="projects-heading">
+  <div class="page py-12 lg:py-16">
+    <h2 id="projects-heading" class="mb-8 lg:mb-10">Projects</h2>
+    {{ project_columns(projects, case_studies, 3) }}
+  </div>
 </section>
 {% endif %}
 {% endblock %}
