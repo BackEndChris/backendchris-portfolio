@@ -14,3 +14,12 @@ Status: **proposed by the portfolio side, pending confirmation by the infra conv
 | Health | `/health`, `/ready` | Uptime checks |
 
 Open for infra to confirm: deploy user and key mechanism; how `deploy.sh` is invoked (SSH from CI vs. on-server); `portfolio.env.example` contents (added when the app defines its variables, from M1.1).
+
+## Environment variables (from M1.1; draft for `portfolio.env.example`)
+| Variable | Meaning | Production value |
+|---|---|---|
+| `APP_ENV` | `development`, `production` or `test` | `production` |
+| `DATABASE_URL` | SQLAlchemy URL, `postgresql+psycopg://user:password@host:5432/db` | real credentials, server-side only |
+| `DB_CONNECT_TIMEOUT_SECONDS` | optional, default 2 | default |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | used by the Postgres container (M1.5 compose) | real credentials, server-side only |
+`TEST_DATABASE_URL` is development/CI only and must never be set on the server.
