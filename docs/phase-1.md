@@ -68,5 +68,5 @@ See bottom section "Results log".
 - Formal closure of M1.0 requires publication approval, then reading the remote CI result.
 
 ### M1.0 — remote CI (2026-12-09)
-- Pushed `main` (4 commits) to GitHub after owner approval. Workflow run on `85803bc`: **completed, success** (secret scan + lockfile check), https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48321479928. Action versions `checkout@v4` and `setup-uv@v6` resolved and ran.
+- Pushed `main` (4 commits) to GitHub after owner approval. Workflow run on `85803bc` (rewritten to `ce72db2` on 2026-12-09 when automatic AI attribution was removed from history; identical tree, run is evidence for the original commit): **completed, success** (secret scan + lockfile check), https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48321479928. Action versions `checkout@v4` and `setup-uv@v6` resolved and ran.
 - M1.0 formally closed. GHCR remains unpublished.
