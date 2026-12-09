@@ -4,8 +4,32 @@ version = "0.0.0"
 description = "Personal portfolio site for backendchris.dev"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
-# Runtime and dev dependencies are added in the milestone that first uses them (see docs/phase-1.md).
-dependencies = []
+# Dependencies are added in the milestone that first uses them (see docs/phase-1.md).
+dependencies = [
+    "fastapi>=0.166.0",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.56.0",
+]
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
