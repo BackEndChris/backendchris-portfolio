@@ -17,8 +17,8 @@ Read `docs/phase-1.md` (current milestone, status, blockers, open decisions). `d
 - **No secrets in Git or images.** Only `.env.example` with dummy values. Gitleaks on full history. Seed content is public CV-level information only.
 - **Git:** repo-local identity `304614883+BackEndChris@users.noreply.github.com`; never touch global Git config. Focused commits. After M1.0 bootstrap: one short-lived branch per milestone, PR into `main`.
 - **GitHub CLI:** use `gh` (authenticated as `BackEndChris`) to create PRs, read CI (`gh pr checks`, `gh run view`) and perform approved merges. It changes no approval gate (see "Approval workflow"), and merges never use `--auto` or `--admin`. Never print or log tokens (no `gh auth token`, no `--show-token`). PR titles and bodies, merge commit subjects and bodies follow the attribution rules (no Claude/Anthropic trailers, footers or session links); GitHub-side text bypasses the local Git hooks, so check it before submitting (`gh pr merge --subject/--body`) and the merge commit afterwards.
-- **Local only** until production infra exists: no public deploys.
-- **Placeholders** (case-study claims, unfinished features, dummy content) must be clearly marked and must never reach a public production release; the release checklist in `docs/phase-1.md` gates this.
+- **Local only** until production infra exists: no public deploys. **No public release before the authenticated admin panel and its content management work** (`docs/decisions/0004`). Never commit real personal details.
+- **Placeholders** (case-study claims, unfinished features, dummy content) must be clearly marked and must never reach a public production release; `python -m app.release` and the release blockers in `docs/phase-1.md` gate this.
 - Lasting decisions get a record in `docs/decisions/` (context, decision, why, alternatives, consequences).
 
 ## Approval workflow
@@ -42,7 +42,7 @@ This authorization never overrides the security, privacy, attribution or reposit
 - Container `portfolio-app`, port `8000`; production `compose.yml` publishes no ports, joins external network `web`, DB only on a private network.
 - Uvicorn: `--proxy-headers --forwarded-allow-ips 172.30.0.2` (Caddy's fixed address, infra ADR 0004).
 - Images tagged by commit SHA/release tag, never `latest`; exact base-image pins; non-root. Public image pulls should need no registry auth unless genuinely necessary.
-- `/health` = process up; `/ready` = DB reachable. Migrations are backward compatible: the previous image must run on the new schema (verified at M1.5).
+- `/health` = process up; `/ready` = DB reachable and schema compatible (a newer schema stays ready). Migrations are backward compatible: the previous image must run on the new schema (verified at M1.5).
 - Phase 1 public pages: server-rendered, **no cookies**, no third-party requests, self-hosted assets. (Future authenticated admin may use secure session cookies.) IPv4-only v1.
 - Sync SQLAlchemy 2.0 + psycopg 3 + Alembic; Tailwind via pinned, checksum-verified standalone CLI; Python deps via `uv` (`uv.lock` committed); system font stack.
 - Design (owner-approved reference image, `docs/decisions/0003-visual-design.md`): professional, understated, spacious, visually structured. White header; two-column desktop hero with a large square photo; light-grey projects band with three columns and thin separators; white footer. Responsive on tablet and phone, one system typeface, near-black text, one accent. No gradients, glassmorphism, glows, unnecessary shadows, animations, emoji headings or decorative illustrations. The reference governs looks only, never content.
@@ -52,7 +52,7 @@ This authorization never overrides the security, privacy, attribution or reposit
 ## Testing and checks (milestone-aware)
 - Run only the checks that apply to what the milestone has introduced; each milestone's list is in `docs/phase-1.md`. Never require a file or component before its milestone, and never count an empty, skipped or vacuous check (zero tests collected, nothing linted) as evidence that functionality works.
 - Always applicable: Gitleaks on full history: `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact`; `uv lock --check`.
-- Once introduced: ruff, pytest, `docker compose config -q`, container smoke tests (see phase doc).
+- Once introduced: ruff, pytest, `docker compose config -q`, container smoke tests (`scripts/smoke_dev.sh`, `scripts/smoke_image.sh`; see phase doc).
 - **Database tests** use a dedicated, disposable test database (name must contain `_test`; the fixture refuses to run otherwise and never connects to the dev or production database). They create and drop their own schema.
 - **Seed** is idempotent and non-destructive: it inserts missing content and never overwrites existing rows; replacing content requires an explicit, separately named operation.
 - **Browser-level tests** (Playwright or similar) are added only in the milestone that first ships interactive behaviour, and are scoped to that behaviour.

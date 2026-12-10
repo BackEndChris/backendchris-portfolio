@@ -1,8 +1,10 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0–M1.3 closed. M1.4 implemented on branch `m1.4-seo-privacy`; awaiting merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0–M1.3 closed. M1.4 and the review remediation are on branch `m1.4-seo-privacy`; awaiting merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
 
-PRD exit criterion for this phase: public pages deploy from `main` as SHA-tagged images; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. Requirements snapshot: `requirements.md`.
+**No public release before the admin panel works** (owner decision 2026-12-10, `decisions/0004`).
+
+PRD exit criterion for this phase (amended 2026-12-10): deployment from `main` as SHA-tagged images is prepared and verified; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. The site is **not** launched publicly in this phase. Requirements snapshot: `requirements.md`.
 
 Out of Phase 1: admin + TOTP, CV request flow, project demos, analytics, backups/monitoring (infra).
 
@@ -25,7 +27,7 @@ Amendments: milestone-aware checks (no vacuous checks as evidence); isolated dis
 | 1.2 | Data model, migrations, seed | + Alembic upgrade/downgrade/no-drift test, seed idempotence tests (second run changes nothing; edited rows preserved), test-DB isolation guard test |
 | 1.3 | Public pages + design | + route tests asserting real content, 375 px layout check, Tailwind build with checksum verification; accurate case-study content |
 | 1.4 | SEO, privacy, quality | + meta/OG/sitemap/robots tests, no `Set-Cookie` and no third-party requests on public pages, Lighthouse mobile ≥ 90 recorded |
-| 1.5 | Production-shaped packaging, deploy/rollback | + `docker compose config -q` (prod), no published ports, resource limits via `docker inspect`, volume survives `down`/`up`, SHA-tagged build (no push), `deploy.sh` auto-rollback rehearsal, **rollback to previous image verified against migrated schema**, `ROLLBACK.md` with limits and recovery |
+| 1.5 | Production-shaped packaging, deploy/rollback (no public launch) | + `docker compose config -q` (prod), no published ports, resource limits via `docker inspect`, volume survives `down`/`up`, SHA-tagged build (no push), `deploy.sh` auto-rollback rehearsal, **rollback to previous image verified against migrated schema**, `ROLLBACK.md` with limits and recovery |
 
 ### M1.0 acceptance criteria
 1. `backendchris-portfolio` is an independent Git repo (branch `main`), separate from `backendchris-infra`; repo-local noreply identity set; global config untouched.
@@ -39,23 +41,50 @@ Amendments: milestone-aware checks (no vacuous checks as evidence); isolated dis
 ### M1.0 results
 See bottom section "Results log".
 
-## Public release checklist (gates any eventual production release)
-- [ ] No placeholder content or placeholder case-study claims remain (`python -m app.seed check-placeholders` exits 0 on the production database)
-- [ ] Unfinished features hidden or removed (e.g. CV button destination reflects real functionality)
+## Public release blockers
+Every item blocks a public release. `python -m app.release` covers only the first.
+
+### Content and function
+- [ ] `python -m app.release` exits 0 on the production database (pages rendered as production would, mandatory content present, no placeholder values)
+- [ ] The authenticated admin panel and the content management it requires work (`decisions/0004`)
+- [ ] Unfinished features hidden or removed (e.g. the CV button destination reflects real functionality)
 - [ ] Remote CI green on the release commit
 - [ ] Production-dependent criteria run on the VPS (trusted proxy, rollback, HTTPS)
 - [ ] Owner approval for public deploy
 
-### Legal and production facts to confirm before a public release (Germany)
+### Facts only the owner can supply
+Entered through the admin panel, never committed. The slot in brackets holds each on `/privacy`.
+- [ ] Controller name (`legal_controller_name`) and postal address (`legal_controller_address`). A username alone is unlikely to be enough, which conflicts with the wish to publish only `BackEndChris`.
+- [ ] Contact address for privacy requests (`legal_contact_email`) and public contact address (`contact_email`); the provider of that mailbox.
+- [ ] Hosting provider, server location and any other service handling requests (`privacy_hosting`).
+- [ ] Log retention period (`privacy_log_retention`).
+- [ ] How long contact messages are kept (`privacy_contact_retention`).
+- [ ] Who receives or processes contact messages (`privacy_recipients`).
+- [ ] Whether providing data is required, and what happens without it (`privacy_data_requirement`).
+- [ ] Publication date of the notice (`privacy_updated`).
+
+### Legal and production verification (Germany)
 Not legal advice; the owner decides, preferably with a legal check.
-- [ ] Controller name and postal address on `/privacy` (Art. 13(1)(a) GDPR). A username alone is unlikely to be enough, which conflicts with the wish to publish only `BackEndChris`.
+- [ ] `/privacy` checked for completeness against Art. 13 GDPR, including legal bases and the retention, recipient and provision statements.
 - [ ] Impressum: whether § 5 DDG or § 18(1) MStV apply to a job-search portfolio (both would mean publishing name and address). No Impressum page exists yet.
-- [ ] Hosting provider, server location, data processing agreement (Art. 28 GDPR).
+- [ ] Data processing agreement with the host and any other processor (Art. 28 GDPR).
 - [ ] Cloudflare's role (DNS only, or proxying visitor traffic) and any transfer outside the EU.
-- [ ] Log retention period, actually enforced on the server (Docker's default log driver never deletes by age or size), covering reverse-proxy logs too.
-- [ ] Provider of the contact mailbox.
+- [ ] Retention actually enforced on the server (Docker's default log driver never deletes by age or size), covering reverse-proxy logs too.
 - [ ] Whether a German version of the privacy notice is needed.
 - [ ] `/privacy` re-read against what production really does, and updated before CV requests go live.
+
+## Future requirements (recorded, not built)
+| Requirement | Where |
+|---|---|
+| Media persistence: upload volume and serving route; photo and share image currently accept only `/static/` paths, and the release check does not test that the file exists | Admin panel (PRD phase 3) |
+| Content-slot definitions: one list of keys, labels, types and which are mandatory (starts from `REQUIRED_SLOTS`) | Admin panel (3) |
+| Certification table and its management | Admin panel (3) |
+| Skill category ordering (now alphabetical) | Admin panel (3) |
+| Project screenshots (`project.image` is stored, not shown) | Admin panel (3) |
+| API documentation links (`project.docs_url` is stored, not shown) | Project APIs (5) |
+| Demos at `/projects/{slug}/demo` and their links (`project.demo_path`) | Project APIs and demos (5–6) |
+| Security response headers, split per `infra-handoff.md`; verify the combined result over HTTPS | M1.5, then on the VPS; stricter set before the admin panel |
+| Rollback rehearsal with `ROLLBACK.md` | M1.5 |
 
 ## Publication requirements (outstanding)
 - GitHub push to `https://github.com/BackEndChris/backendchris-portfolio` requires owner approval. Remote CI result must then be read and recorded before M1.0 is formally closed.
@@ -254,3 +283,10 @@ Home: first and largest contentful paint 1.0 s, total blocking time 0 ms, layout
 - The share image is a committed static card with the name and role; changing those does not redraw it (the admin panel can replace it through `seo_image`).
 - No automatic Impressum: see the confirmation list above.
 
+### M1.4 — remote CI (2026-12-09)
+- PR #4, [run 48411601433](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48411601433) on `ab4eb2b`: `repo-hygiene`, `lint-and-test`, `container-smoke` success. The owner then asked for a cumulative review instead of merging.
+
+### M1.4 — review remediation (2026-12-10)
+Findings, fixes, evidence and the follow-up review: `reviews/m1.4-remediation.md`. Earlier M1.2–M1.4 smoke results ran with source mounted over the image; `scripts/smoke_image.sh` now tests the image as built.
+
+**M1.5 must also:** provide `SITE_URL` to the app and migration commands; gate deploys on `/ready`; keep `/health` as the container health check; rehearse rollback to the previous image on the migrated schema.

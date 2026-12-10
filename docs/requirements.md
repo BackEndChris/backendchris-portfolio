@@ -12,13 +12,14 @@ Public personal website for recruiters, hiring managers and technical interviewe
 4. Self-serve content via a private admin panel.
 
 ## Scope
-- **Public pages:** Home, About, Projects (engineering case studies: problem, architecture, decisions, challenges, trade-offs, testing, lessons, stack, links), project demo pages, Contact, Privacy.
+- **Public pages:** Home, About, Projects (engineering case studies: problem, architecture, decisions, challenges, trade-offs, testing, lessons, stack, links), project demo pages (`/projects/{slug}/demo`; case studies stay at `/projects/{slug}`), Contact, Privacy.
+- **Release gate:** no public launch before the authenticated admin panel and its content management work; real personal content is entered there, never committed.
 - **v1 overall:** CV request flow with email + manual approval + 7-day expiring link; admin panel with mandatory TOTP 2FA, content slot editors, CV upload, request inbox; demos with rate limits and fallbacks; versioned images, health checks, verified deploys, documented rollback.
 - **Not in v1:** blog/CMS, multiple admins, public accounts, hosting LARP Finance, multi-language.
 
 ## Requirements that bind this repo
 - **FR4 discoverability:** title, meta description and Open Graph image per page; `sitemap.xml`, `robots.txt`; server-rendered content.
-- **FR5 operations:** images tagged by commit SHA (plus release tags), never `latest`; `GET /health` (process up) and `GET /ready` (DB reachable); deploy pulls the tag, restarts only this stack, waits for `/ready`, smoke-tests, and auto-rolls back on failure; `ROLLBACK.md`; backward-compatible migrations; Postgres data on named volumes.
+- **FR5 operations:** images tagged by commit SHA (plus release tags), never `latest`; `GET /health` (process up) and `GET /ready` (DB reachable and schema compatible); deploy pulls the tag, restarts only this stack, waits for `/ready`, smoke-tests, and auto-rolls back on failure; `ROLLBACK.md`; backward-compatible migrations; Postgres data on named volumes.
 - **Privacy:** privacy page; no tracking cookies; CV request data deleted after 12 months (later phase).
 - **Launch checklist (FR6) items touching the app:** trusted-proxy handling (forwarded headers trusted only from the reverse proxy), persistent volumes, no secrets in repo/image, resource limits, admin TOTP.
 
