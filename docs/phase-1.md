@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0–M1.3 closed. M1.4 and the review remediation are on branch `m1.4-seo-privacy`; awaiting merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0–M1.4 closed. M1.5 not started; it needs the owner's approval.** Production infrastructure (VPS) does not exist yet; all work is local.
 
 **No public release before the admin panel works** (owner decision 2026-12-10, `decisions/0004`).
 
@@ -298,3 +298,10 @@ Findings, fixes, evidence and the follow-up review: `reviews/m1.4-remediation.md
 - **Assets:** `tests/test_assets.py` covers serving without a built stylesheet; `scripts/smoke_image.sh` checks the shipped CSS, its content type and version hash, and 404s.
 - **Lighthouse 13.7.0**, same conditions as the M1.4 run (mobile preset, simulated throttling, headless Chrome 158 on Windows 10, local development container): performance, accessibility, best practices and SEO **100** on all seven pages (home three times). Home: first and largest contentful paint 0.9 s, total blocking time 0 ms, layout shift 0. Additionally against the production image (not part of the original conditions): home without photo and About, 100 in all four. Placeholder content, no photo, no TLS; HTTPS measurements remain pending.
 - `uv run pytest`: 191 passed, 1 warning.
+
+### M1.4 — closed (2026-12-10)
+- Branch protection applied to `main` with owner approval (`branch-protection.md`).
+- PR #4 merged with owner approval through the protection, without an administrator bypass: merge commit `8018c1a`.
+- CI on `main` for `8018c1a`: [run 48540971539](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48540971539), `repo-hygiene` (39 commits scanned, no leaks), `lint-and-test` (191 passed), `container-smoke` (all PASS) — success.
+- No automatic attribution in the merge commit or `main` history.
+- Open: public release blockers and future requirements above. Security and cache headers are due in M1.5.
