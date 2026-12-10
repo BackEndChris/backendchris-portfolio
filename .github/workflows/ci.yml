@@ -61,6 +61,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # the deploy rehearsal builds the previous release too
       - name: Compose file is valid
         run: |
           cp .env.example .env
@@ -69,3 +71,9 @@ jobs:
         run: bash scripts/smoke_dev.sh
       - name: Smoke-test the shipped image (no source mounts)
         run: bash scripts/smoke_image.sh
+      - name: Production Compose file is valid
+        run: IMAGE_TAG=0000000 docker compose --env-file deploy/portfolio.env.example config -q
+      - name: Two uncached builds contain the same files
+        run: bash scripts/check_reproducible.sh
+      - name: Rehearse deployment, failures and rollback
+        run: bash scripts/rehearse_deploy.sh

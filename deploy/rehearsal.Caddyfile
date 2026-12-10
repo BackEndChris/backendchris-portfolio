@@ -1,0 +1,22 @@
+# Stand-in for Caddy, used only by scripts/rehearse_deploy.sh. The security_headers block is a copy of
+# backendchris-infra caddy/Caddyfile (2026-12-10); that repository is authoritative.
+{
+	auto_https off
+	admin off
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+}
+
+:80 {
+	import security_headers
+	encode zstd gzip
+	reverse_proxy portfolio-app:8000
+}

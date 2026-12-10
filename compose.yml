@@ -1,0 +1,67 @@
+# Production. Local development uses compose.dev.yml.
+# Run it through scripts/deploy.sh, which provides IMAGE_TAG; see ROLLBACK.md.
+# Nothing is published: Caddy (backendchris-infra) reaches portfolio-app:8000 over the shared `web` network.
+name: portfolio
+
+services:
+  portfolio-app:
+    # A full commit SHA, never `latest`.
+    image: ${IMAGE_REPO:-ghcr.io/backendchris/backendchris-portfolio}:${IMAGE_TAG:?set IMAGE_TAG to a full commit SHA}
+    container_name: ${APP_CONTAINER_NAME:-portfolio-app}
+    restart: unless-stopped
+    # Listed one by one, so the app never receives the database superuser password.
+    environment:
+      DATABASE_URL: postgresql+psycopg://portfolio_app:${APP_DB_PASSWORD:?}@portfolio-db:5432/portfolio_db
+      SITE_URL: ${SITE_URL:?}
+      DB_CONNECT_TIMEOUT_SECONDS: ${DB_CONNECT_TIMEOUT_SECONDS:-2}
+    depends_on:
+      portfolio-db:
+        condition: service_healthy
+    networks: [web, backend]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    stop_grace_period: 15s
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+
+  # Named portfolio-db, not db: the app is also on the shared network, where another stack may use "db".
+  portfolio-db:
+    image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: portfolio_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+    volumes:
+      - dbdata:/var/lib/postgresql
+      # Runs only when the volume is empty.
+      - ./deploy/db-init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks: [backend]
+    healthcheck:
+      # -h 127.0.0.1: not ready until the real server listens, past the temporary one used during init.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "portfolio_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+
+networks:
+  web:
+    external: true
+    name: ${WEB_NETWORK:-web}
+  backend:
+    internal: true # no route out, and unreachable from other stacks
+
+volumes:
+  dbdata:
+    external: true # created once by the first deploy; Compose never deletes it
+    name: ${DB_VOLUME:-portfolio_db}

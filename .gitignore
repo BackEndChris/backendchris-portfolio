@@ -28,5 +28,9 @@ bin/
 .DS_Store
 Thumbs.db
 
+# Written by scripts/deploy.sh
+/state/
+/backups/
+
 # Local Claude Code state
 .claude/settings.local.json

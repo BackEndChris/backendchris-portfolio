@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0–M1.3 closed. M1.4 and the review remediation are on branch `m1.4-seo-privacy`; awaiting merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0–M1.4 closed. M1.5 implemented and verified locally; awaiting remote CI and the owner's acceptance.** The VPS `backendchris-prod-01` exists but is not yet configured; nothing is deployed.
 
 **No public release before the admin panel works** (owner decision 2026-12-10, `decisions/0004`).
 
@@ -85,8 +85,8 @@ Not legal advice; the owner decides, preferably with a legal check.
 | Project screenshots (`project.image` is stored, not shown) | Admin panel (3) |
 | API documentation links (`project.docs_url` is stored, not shown) | Project APIs (5) |
 | Demos at `/projects/{slug}/demo` and their links (`project.demo_path`) | Project APIs and demos (5–6) |
-| Security response headers, split per `infra-handoff.md`; verify the combined result over HTTPS | M1.5, then on the VPS; stricter set before the admin panel |
-| Rollback rehearsal with `ROLLBACK.md` | M1.5 |
+| Verify the combined response headers over HTTPS on the real server (app side done in M1.5) | VPS; revise the policy before the admin panel |
+| Image publication and a CI deploy workflow | Needs owner approval; before or with the first VPS deployment |
 
 ## Publication requirements (outstanding)
 - GitHub push to `https://github.com/BackEndChris/backendchris-portfolio` requires owner approval. Remote CI result must then be read and recorded before M1.0 is formally closed.
@@ -298,3 +298,57 @@ Findings, fixes, evidence and the follow-up review: `reviews/m1.4-remediation.md
 - **Assets:** `tests/test_assets.py` covers serving without a built stylesheet; `scripts/smoke_image.sh` checks the shipped CSS, its content type and version hash, and 404s.
 - **Lighthouse 13.7.0**, same conditions as the M1.4 run (mobile preset, simulated throttling, headless Chrome 158 on Windows 10, local development container): performance, accessibility, best practices and SEO **100** on all seven pages (home three times). Home: first and largest contentful paint 0.9 s, total blocking time 0 ms, layout shift 0. Additionally against the production image (not part of the original conditions): home without photo and About, 100 in all four. Placeholder content, no photo, no TLS; HTTPS measurements remain pending.
 - `uv run pytest`: 191 passed, 1 warning.
+
+### M1.4 — closed (2026-12-10)
+- Branch protection applied to `main` with owner approval (`branch-protection.md`).
+- PR #4 merged with owner approval through the protection, without an administrator bypass: merge commit `8018c1a`.
+- CI on `main` for `8018c1a`: [run 48540971539](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48540971539), `repo-hygiene` (39 commits scanned, no leaks), `lint-and-test` (191 passed), `container-smoke` (all PASS) — success.
+- No automatic attribution in the merge commit or `main` history.
+- Open: public release blockers and future requirements above. Security and cache headers are due in M1.5.
+
+## M1.5 — Production packaging, deploy and rollback (branch `m1.5-packaging`)
+Server `backendchris-prod-01` (Hetzner CX23, Nuremberg) was acquired on 2026-12-10. Infra configures and hardens it; it is **not** assumed ready. No public launch, registry publication, DNS change or VPS deployment in this milestone.
+
+### Acceptance criteria (defined before implementation)
+1. `compose.yml` publishes no ports, joins external network `web`, keeps the database on a private network and a named volume that `down -v` cannot delete, and sets memory, CPU and process limits. The app runs non-root with a read-only filesystem and no capabilities, and connects as a database role that is not a superuser.
+2. Images are tagged and labelled with the full commit SHA, built from committed content only with base images pinned by digest. Two uncached builds of one commit contain identical application and dependency files (identical image digests are not promised).
+3. `scripts/deploy.sh` refuses unsafe input before changing anything (bad tag, missing configuration or network, unexpected empty database, unavailable rollback image, concurrent run), backs up, migrates, switches, verifies `/ready` and key pages, and restores the previous image when verification fails or the run is interrupted.
+4. Rollback never downgrades the database. The previous release's image serves on the new schema; a test rejects migrations that remove, narrow or newly require columns.
+5. Deploy, rollback, container recreation and `down`/`up` preserve content, including edits and deletions made outside the seed. Deploys never run the seed after the first one.
+6. The app sets a Content-Security-Policy and cache headers; the split with Caddy is documented and checked against Infra's Caddy snippet.
+7. A rehearsal in disposable resources proves 3–6 including failure cases, locally and in CI.
+8. `ROLLBACK.md` and `docs/infra-handoff.md` state everything the server must provide, and what only the VPS can verify.
+
+Added at the acceptance review (2026-12-10), before implementing:
+
+9. Restoring a dump never destroys the live database: the dump is loaded beside it, checked against the running release (older schemas are migrated, newer ones accepted only if that release can serve them) and swapped in atomically; failure or interruption leaves or puts back the previous data. Rehearsed in each case.
+10. A lost terminal or SSH session does not abort a deploy or its recovery.
+
+### Results — verified locally (2026-12-10)
+- `uv lock --check`, ruff check and format clean; `uv run pytest`: **218 passed**, 1 warning (Starlette/`httpx`); Gitleaks full history: no leaks; `scripts/smoke_image.sh`: all PASS.
+- Production `compose.yml` valid with the example environment file.
+- `scripts/check_reproducible.sh`: two uncached builds of one commit contain the same 1216 application and dependency files. Their image digests differ (scope below).
+- `scripts/rehearse_deploy.sh`: all cases pass (refusals, failed first deploy, first deploy behind Caddy 2.10.2, limits and privileges, preserved edits, trusted proxy, failed migration, crashing / not-ready / broken-page releases, interruption, concurrent run, rollback across a newer schema, failed restore, `down -v`, restore from a dump).
+- Headless browser: the page is styled under the new Content-Security-Policy, no console errors (development stack).
+- Critical review and fixes: `reviews/m1.5-review.md`.
+
+Criteria 1–6 and 8 are met locally; 7 also needs the CI run.
+
+### Needs remote CI
+- The rehearsal and reproducibility steps added to `container-smoke` have never run on a Linux runner.
+
+### Needs the VPS
+- Server prerequisites in `infra-handoff.md` (Infra's confirmation pending).
+- First deploy and a rollback on `backendchris-prod-01`, including building the image there or publishing it.
+- Visitor IP and response headers through the real Caddy over HTTPS (IPv4); Lighthouse over HTTPS.
+- Behaviour after a server reboot, resource use under the limits, off-server backup and restore.
+
+### Deviations and notes
+- 2026-12-10: no CI deploy workflow yet (D6 expected one); it needs publication approval and server credentials. Deployment is by script on the server (`decisions/0005`, proposed).
+- 2026-12-10: `deploy/rehearsal.Caddyfile` copies Infra's header snippet for testing only.
+
+### Acceptance review (2026-12-10)
+- First CI run on `b8cc18b`: [run 48558647908](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48558647908), all three jobs success, including every rehearsal case on Linux.
+- Criteria 9 and 10 added and met locally; findings 9 and 10 in `reviews/m1.5-review.md`.
+- The extended rehearsal passes locally (27 cases). Without each of three earlier fixes it fails at the matching case.
+- CI result for the final head is recorded on the pull request.
