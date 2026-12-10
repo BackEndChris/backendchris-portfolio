@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Container smoke test for the dev stack (M1.1). Uses a throwaway Compose project and tears it down.
+# Container smoke test for the dev stack (source mounted; scripts/smoke_image.sh tests the shipped image). Uses a throwaway Compose project and tears it down.
 # Checks: image builds, migrations and seed run inside the container (seed twice: second run adds nothing), app becomes Docker-healthy, /health 200, /ready 200, DB stopped => /ready 503 and
 # /health still 200, DB restarted => /ready 200 again, process runs as a non-root user.
 # Run from the repo root. Requires Docker and curl.
@@ -14,14 +14,15 @@ trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 code() { curl -s -o /dev/null -m 10 -w '%{http_code}' "http://127.0.0.1:8000$1" || true; }
 
-# Smoke runs use the default dev ports, so refuse to run if something else already holds them.
+# Uses the default dev ports: stop your own dev stack first, or Compose fails to bind them.
 $C up -d --build --wait --wait-timeout 120
 [ "$(code /health)" = 200 ] || fail "/health is not 200"
-[ "$(code /ready)" = 200 ] || fail "/ready is not 200 with the database up"
-echo "PASS healthy stack: /health 200, /ready 200"
+[ "$(code /ready)" = 503 ] || fail "/ready must be 503 before the migrations have run"
+echo "PASS healthy stack: /health 200, /ready 503 until migrated"
 
 $C exec -T app alembic upgrade head >/dev/null 2>&1 || fail "alembic upgrade head failed"
-echo "PASS migrations applied inside the container"
+[ "$(code /ready)" = 200 ] || fail "/ready is not 200 after migrating"
+echo "PASS migrations applied inside the container: /ready 200"
 
 first="$($C exec -T app python -m app.seed apply)"
 second="$($C exec -T app python -m app.seed apply)"
@@ -31,7 +32,7 @@ echo "PASS seed: first run '$first'; second run '$second'"
 for path in / /about /projects /projects/pokemon /contact /privacy /robots.txt /sitemap.xml /static/og-image.png; do
   [ "$(code "$path")" = 200 ] || fail "$path is not 200"
 done
-curl -s http://127.0.0.1:8000/ | grep -q "BackEndChris" || fail "home page does not show seeded content"
+curl -s http://127.0.0.1:8000/ | grep -q "RouteWise" || fail "home page does not show seeded content"
 css="$(curl -s http://127.0.0.1:8000/ | grep -o '/assets/site.css?v=[0-9a-f]*')" || fail "stylesheet is not versioned"
 curl -sf "http://127.0.0.1:8000$css" | grep -q "tailwindcss" || fail "built stylesheet is not served"
 echo "PASS public pages, robots, sitemap and share image 200, seeded content shown, built stylesheet served"

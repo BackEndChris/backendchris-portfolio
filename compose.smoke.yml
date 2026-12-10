@@ -1,0 +1,30 @@
+# Test only, used by scripts/smoke_image.sh: the image exactly as built, with no source mounts and no
+# command override, against a throwaway database. The production compose.yml arrives in M1.5.
+name: portfolio-image-smoke
+
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://portfolio:smoke-only-not-a-secret@db:5432/portfolio_smoke
+      SITE_URL: https://smoke.example.test
+    ports:
+      - "127.0.0.1:18000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: smoke-only-not-a-secret
+      POSTGRES_DB: portfolio_smoke
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      # -h 127.0.0.1: not ready until the real server listens, past the temporary one used during init.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U portfolio -d portfolio_smoke"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
