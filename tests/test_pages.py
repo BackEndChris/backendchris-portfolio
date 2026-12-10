@@ -249,7 +249,7 @@ def test_trailing_slash_redirect_cannot_leave_the_site(site, path):
     assert location.startswith("/") and not location.startswith(("//", "/\\"))
 
 
-@pytest.mark.parametrize("path", ["/static/", "/assets/", "/nope/"])
+@pytest.mark.parametrize("path", ["/static/", "/nope/"])  # assets/ is a build output
 def test_trailing_slash_on_an_unknown_address_ends_in_a_404_without_a_loop(site, path):
     client, _ = site
     assert client.get(path).status_code == 404
