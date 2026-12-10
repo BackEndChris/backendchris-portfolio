@@ -51,6 +51,7 @@ Content seeding (see [docs/decisions/0002-seed-and-content-identity.md](docs/dec
 - Progress and acceptance criteria: [docs/phase-1.md](docs/phase-1.md)
 - Requirements snapshot: [docs/requirements.md](docs/requirements.md)
 - Infrastructure contract: [docs/infra-handoff.md](docs/infra-handoff.md)
+- Production deployment and rollback: [ROLLBACK.md](ROLLBACK.md), rehearsed by `bash scripts/rehearse_deploy.sh` (committed code only)
 - Review findings and remediation: [docs/reviews/m1.4-remediation.md](docs/reviews/m1.4-remediation.md)
 - Contributor/agent instructions: [CLAUDE.md](CLAUDE.md)
 

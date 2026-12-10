@@ -1,40 +1,56 @@
 # Integration contract with backendchris-infra
 
-Status: **proposed by the portfolio side, pending confirmation by the infra conversation.** The owner relays this; this repo never edits the infra repo.
+Status: **application side implemented and rehearsed locally (M1.5); the items under "Infra must provide" await confirmation by the infra conversation.** Nothing has run on the server. The owner relays this; this repo never edits the infra repo.
 
-| Topic | Portfolio side | Infra side |
+| Topic | Portfolio side (implemented) | Infra side |
 |---|---|---|
-| Routing | Container `portfolio-app`, port `8000` | Caddy `reverse_proxy portfolio-app:8000` for `backendchris.dev` |
-| Network | `networks: web: external: true`; no `ports:`; DB on private network only | Creates `web` (`172.30.0.0/24`, Caddy `172.30.0.2`) |
-| Client IP | Uvicorn `--proxy-headers --forwarded-allow-ips 172.30.0.2` | Caddy fixed at `.2` |
-| Secrets | `.env.example` in this repo; real file `/srv/portfolio/.env`, mode 600 | `env-examples/portfolio.env.example`, DR runbook entry |
-| Image | `ghcr.io/backendchris/backendchris-portfolio:<sha>`, never `latest`; package public so pulls need no auth (unless this proves impossible) | Nothing to configure for pulls if public |
-| Deploy | `scripts/deploy.sh` + workflow live in this repo (D6) | SSH deploy user/key, `/srv/portfolio` directory layout |
-| Backups | Documents what to back up: `portfolio_db`; uploads volume from Phase 3 | Backup scripts and schedule |
-| Health | `/health` (process; the container health check), `/ready` (database reachable and schema compatible; the deploy gate) | Uptime checks |
-| Logs and privacy | App access logs contain client IP, request and status | Decide and enforce a retention period for app and Caddy logs; say whether Cloudflare proxies traffic; the privacy page needs both |
+| Routing | Container `portfolio-app`, port `8000`, plain HTTP | Caddy `reverse_proxy portfolio-app:8000` for `backendchris.dev` (only at launch, see below) |
+| Network | Joins external `web`; no `ports:`; database only on the stack's internal network | Creates `web` (`172.30.0.0/24`, Caddy `172.30.0.2`); the Caddy stack starts first |
+| Client IP | Uvicorn trusts forwarded headers from `172.30.0.2` only | Caddy stays at `.2` |
+| Secrets | Template `deploy/portfolio.env.example`; real file `/srv/portfolio/.env`, mode 600 | Copy of the template in `env-examples/`, off-server copy of the real file, DR runbook entry |
+| Image | `ghcr.io/backendchris/backendchris-portfolio:<commit sha>`; **not published** (needs owner approval) | Until published: build on the server (below) |
+| Deploy and rollback | `scripts/deploy.sh`, `ROLLBACK.md` | Directory, user and Docker access |
+| Data | Volume `portfolio_db`, database `portfolio_db` | Nightly backup off the server; restore test |
+| Health | `/health` (process; container health check), `/ready` (database and schema; deploy gate) | Uptime check on `/ready` once public |
 
-Open for infra to confirm: deploy user and key mechanism; how `deploy.sh` is invoked (SSH from CI vs. on-server); `portfolio.env.example` contents (added when the app defines its variables, from M1.1).
+## Infra must provide
+1. Docker Engine with the Compose plugin (v2.20 or newer), `git`, `bash`.
+2. The `web` network (Infra's `caddy/compose.yml` creates it).
+3. `/srv/portfolio`, owned by the deploy user: a clone of this public repository, kept at the newest release. The deploy user needs Docker access (root-equivalent, see Infra's `server/SETUP.md` step 7).
+4. `/srv/portfolio/.env` from the template, `chmod 600`. Generate passwords on the server (`openssl rand -hex 32`); letters and digits only.
+5. Free resources: app 256 MB / 0.5 CPU, database 512 MB / 1 CPU (limits set in `compose.yml`), disk for images and up to five pre-deploy dumps.
+6. Log rotation (Infra's `server/docker-daemon.json` covers size). A retention **period** for app and Caddy logs, which size-based rotation does not enforce; the privacy page needs it.
+7. Backups: `docker exec portfolio-portfolio-db-1 pg_dump -U postgres -Fc portfolio_db`, copied off the server. The dumps `deploy.sh` writes to `/srv/portfolio/backups/` stay on the same disk and are not backups.
+8. Whether Cloudflare only resolves DNS or proxies traffic (affects client IPs and the privacy page). Infra's setup guide says "DNS only".
 
-## Environment variables (from M1.1; draft for `portfolio.env.example`)
-| Variable | Meaning | Production value |
-|---|---|---|
-| `APP_ENV` | `development`, `production` or `test`; the image sets `production` | leave unset |
-| `DATABASE_URL` | SQLAlchemy URL, `postgresql+psycopg://user:password@host:5432/db` | real credentials, server-side only |
-| `DB_CONNECT_TIMEOUT_SECONDS` | optional, default 2 | default |
-| `SITE_URL` | public origin for canonical, Open Graph and sitemap URLs; required in production | `https://backendchris.dev` |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | used by the Postgres container (M1.5 compose) | real credentials, server-side only |
-`TEST_DATABASE_URL` is development/CI only and must never be set on the server.
+## Getting an image onto the server before publication
+From `/srv/portfolio`, with the wanted commit fetched: `scripts/build_image.sh <sha>`. It builds from the committed files under the registry name, so `deploy.sh` finds it locally. This needs outbound access to Docker Hub, GHCR (the `uv` image), PyPI and GitHub (Tailwind binary). Images built on the server are the only copy there: do not prune the running and previous ones.
+
+## Environment variables (`/srv/portfolio/.env`)
+| Variable | Meaning |
+|---|---|
+| `SITE_URL` | `https://backendchris.dev` |
+| `POSTGRES_PASSWORD` | database superuser: initialisation, backups, restores. Not given to the app |
+| `APP_DB_PASSWORD` | the app's role `portfolio_app` |
+| `DB_CONNECT_TIMEOUT_SECONDS` | optional, default 2 |
+
+`compose.yml` builds `DATABASE_URL` from these; the image sets `APP_ENV=production`. `TEST_DATABASE_URL` is development/CI only and must never be set on the server. Both passwords take effect when the database volume is first created; changing them later also needs `ALTER ROLE ... PASSWORD` in the database. Anyone with Docker access can read container environments.
 
 ## Response headers and caching: who owns what
-To be verified together once Caddy exists (M1.5, then on the VPS). Neither side sets these today as far as this repository knows.
-
-| Concern | Owner | Reason |
+| Header | Set by | Value |
 |---|---|---|
-| TLS, HTTP to HTTPS redirect, `Strict-Transport-Security`, compression | Infra (Caddy) | They depend on how TLS is terminated |
-| `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors` | Application | They depend on what the pages load; must be revisited for the admin panel and demos |
-| `Cache-Control` for pages, assets and uploads | Application | Only it knows which responses are versioned or private |
+| `Strict-Transport-Security`, `X-Frame-Options`, removal of `Server`, TLS, redirect, compression | Caddy only | Infra's `security_headers` snippet |
+| `X-Content-Type-Options`, `Referrer-Policy` | both, same values; Caddy's replaces the app's | `nosniff`, `strict-origin-when-cross-origin` |
+| `Content-Security-Policy` (incl. `frame-ancestors 'none'`), `Permissions-Policy` | app only | `app/headers.py` |
+| `Cache-Control` | app only | pages `no-cache`; current versioned stylesheet one year; `/static/` one day; errors and probes `no-store` |
 
-Infra should pass application headers through unchanged and not add a second CSP.
+Rehearsed locally behind Caddy 2.10.2 with a copy of Infra's snippet (`deploy/rehearsal.Caddyfile`): each header arrives exactly once. Caddy must not add a second CSP or `Cache-Control`. The admin panel and the demos will need a revised policy.
 
-**No public launch** until the admin panel works (portfolio `docs/decisions/0004`): a rehearsal on the VPS must not be publicly reachable.
+## Compatibility checks against Infra (read at `392f916`)
+Network name and subnet, Caddy's address, the reserved address range, `.env` mode and location, IPv4-only and the header snippet match. Infra's `Caddyfile` still serves the placeholder page; `env-examples/portfolio.env.example` does not exist yet.
+
+## Do not expose the app publicly yet
+**No public launch** until the admin panel works (`decisions/0004`). Deploying on the VPS does not publish anything while Caddy keeps serving the placeholder: `deploy.sh` verifies the app from inside its container. Checking HTTPS and the visitor IP through Caddy needs a route that only the owner can reach (for example a temporary site block with an IP allow-list); Infra decides how, and removes it afterwards.
+
+## Not built yet
+A CI workflow that publishes images or deploys over SSH. Both need owner approval (publication, server credentials); until then deployment is run on the server by hand.
