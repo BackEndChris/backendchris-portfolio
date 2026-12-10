@@ -86,8 +86,8 @@ migration() { # migration <revision> <upgrade statements>
 CRASH="$(derive crash 'RUN rm app/main.py')"
 UNREADY="$(derive unready "RUN sed -i 's/^    image: Mapped.*/&\\n    not_migrated: Mapped[str | None] = mapped_column(String(10))/' app/models.py")"
 BADPAGE="$(derive badpage "RUN echo '{{ missing.attribute }}' > app/templates/pages/home.html")"
-BADMIGRATION="$(derive badmigration "$(migration 9999 '    op.execute("CREATE TABLE half_done (id int)")\\\\n    op.execute("SELECT 1/0")\\\\n')")"
-NEWER="$(derive newer "$(migration 9998 '    op.execute("ALTER TABLE project ADD COLUMN added_later text")\\\\n    op.execute("CREATE TABLE added_later (id int)")\\\\n')")"
+BADMIGRATION="$(derive badmigration "$(migration 9999 '    op.execute("CREATE TABLE half_done (id int)")\n    op.execute("SELECT 1/0")\n')")"
+NEWER="$(derive newer "$(migration 9998 '    op.execute("ALTER TABLE project ADD COLUMN added_later text")\n    op.execute("CREATE TABLE added_later (id int)")\n')")"
 
 # --- the deploy directory, as on the server -------------------------------------------------------------
 mkdir -p "$work/scripts" "$work/deploy" "$work/caddy"
@@ -199,6 +199,7 @@ unchanged() { # the release that was serving still is, with its record and conte
 revision="$(sql 'SELECT version_num FROM alembic_version')"
 expect 1 "$BADMIGRATION"
 said "migration failed"
+said "division by zero"
 [ "$(sql 'SELECT version_num FROM alembic_version')" = "$revision" ] || fail "failed migration moved the revision"
 [ "$(sql "SELECT to_regclass('half_done') IS NULL")" = t ] || fail "failed migration left a table behind"
 unchanged "failed migration"
