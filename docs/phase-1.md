@@ -356,6 +356,6 @@ Criteria 1–6 and 8 are met locally; 7 also needs the CI run.
 ### M1.5 — closed (2026-12-10)
 - Accepted by the owner for its locally and CI-verified scope. Final PR head `1e0745f`: [run 48609228372](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48609228372), all three jobs success (rehearsal on Linux included).
 - PR #5 merged with owner approval through the branch protection, without an administrator bypass: merge commit `ec2f1f3`, same tree as `1e0745f`.
-- CI on `main` for `ec2f1f3`: [run 48611815786](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48611815786), result recorded when the run finishes.
+- CI on `main` for `ec2f1f3`: [run 48611815786](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48611815786), `repo-hygiene` (51 commits scanned, no leaks), `lint-and-test` (218 passed), `container-smoke` (44 PASS lines, rehearsal passed) — success.
 - No automatic attribution in the merge commit or `main` history. The older merge commit `fcfcc59` carries the owner's real name as author; the owner decided not to rewrite history.
 - Open: everything under "Needs the VPS" above, and the restore limitations in `reviews/m1.5-review.md`.
