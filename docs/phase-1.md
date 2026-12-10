@@ -319,6 +319,11 @@ Server `backendchris-prod-01` (Hetzner CX23, Nuremberg) was acquired on 2026-12-
 7. A rehearsal in disposable resources proves 3–6 including failure cases, locally and in CI.
 8. `ROLLBACK.md` and `docs/infra-handoff.md` state everything the server must provide, and what only the VPS can verify.
 
+Added at the acceptance review (2026-12-10), before implementing:
+
+9. Restoring a dump never destroys the live database: the dump is loaded beside it, checked against the running release (older schemas are migrated, newer ones accepted only if that release can serve them) and swapped in atomically; failure or interruption leaves or puts back the previous data. Rehearsed in each case.
+10. A lost terminal or SSH session does not abort a deploy or its recovery.
+
 ### Results — verified locally (2026-12-10)
 - `uv lock --check`, ruff check and format clean; `uv run pytest`: **218 passed**, 1 warning (Starlette/`httpx`); Gitleaks full history: no leaks; `scripts/smoke_image.sh`: all PASS.
 - Production `compose.yml` valid with the example environment file.

@@ -12,6 +12,8 @@ scripts/deploy.sh <sha>              # full 40-character sha
 ```
 The first deployment ever adds `--init`, which creates the database volume and seeds it. Without `--init` a missing volume stops the script, so a lost volume cannot be replaced by an empty database unnoticed.
 
+A dropped SSH session does not stop the script; `state/history.log` shows how it ended.
+
 What the script does: checks configuration, network, volume and images; dumps the database to `backups/` (newest five kept); runs the new image's migrations in one transaction; replaces the app container; waits until it is healthy and `/ready` and the public pages answer. If that fails, or the script is interrupted, it starts the previous image again. The site is unavailable for a few seconds during each switch.
 
 | Exit code | Meaning |
@@ -53,18 +55,22 @@ If the script was killed outright (power loss, `kill -9`), remove `state/lock`, 
 ## A failed first deployment
 Fix the cause and run the same `--init` command again. If the database role was never created (for example the init script could not be read), the new volume is unusable: remove it with `docker volume rm portfolio_db`. Only do that when it has never held content.
 
-## Restore the database (last resort: loses everything changed since the dump)
-Take a fresh dump first. Then stop the app, replace the database and start again:
+## Restore the database (loses everything changed since the dump)
 ```bash
-c="docker compose --env-file .env --env-file state/release.env"
-$c exec -T portfolio-db pg_dump -U postgres -Fc portfolio_db > backups/before-restore.dump
-$c stop portfolio-app
-$c exec -T portfolio-db dropdb -U postgres portfolio_db
-$c exec -T portfolio-db createdb -U postgres -O portfolio_app portfolio_db
-$c exec -T portfolio-db pg_restore -U postgres -d portfolio_db --exit-on-error < backups/<file>.dump
-$c run --rm --no-deps portfolio-app alembic upgrade head   # see below
-$c up -d --wait portfolio-app
-curl_check='import urllib.request as u; print(u.urlopen("http://127.0.0.1:8000/ready").status)'
-$c exec -T portfolio-app python -c "$curl_check"
+scripts/deploy.sh --restore backups/<file>.dump
 ```
-The `alembic upgrade head` line brings an older dump up to the running release. If it reports `Can't locate revision`, the dump comes from a newer release: nothing needs migrating, so continue.
+Works with the pre-deploy dumps and with any `pg_dump -Fc` of `portfolio_db`, including Infra's backups. The running release stays; the live database is never dropped:
+
+1. The dump is loaded into a second database, `portfolio_db_incoming`.
+2. If the dump's schema is older than the running release, it is migrated there. If it comes from a newer release it is left as it is, and accepted only if the running release has every column it needs.
+3. The app stops, the two databases swap names in one transaction, and the app starts and is verified.
+
+A damaged or unusable dump stops at step 1 or 2 with nothing changed. A failure or interruption at step 3 puts the previous database back. The site is unavailable only during step 3.
+
+The previous database is kept as `portfolio_db_replaced_<time>`. Once the restored data is confirmed, remove it to free the space:
+```bash
+docker exec portfolio-portfolio-db-1 dropdb -U postgres portfolio_db_replaced_<time>
+```
+If step 3 reports `RESTORE FAILED` naming that database, the old data is still in it: fix the database container first, then rename it back with `ALTER DATABASE ... RENAME TO portfolio_db`.
+
+**On a new server** (disaster recovery): deploy with `--init`, then restore the off-server backup.

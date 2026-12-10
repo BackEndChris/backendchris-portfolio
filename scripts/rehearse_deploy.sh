@@ -133,9 +133,13 @@ expect 1 "$CRASH" --init
 said "stopped the unverified first release"
 [ "$(docker inspect -f '{{.State.Running}}' $APP)" = false ] || fail "the broken first release is still running"
 [ ! -e "$work/state/current" ] || fail "a failed release was recorded"
+# The volume now exists but was never confirmed: only --init may use it.
+expect 1 "$PREV"
+said "a first deployment needs --init"
+[ "$(docker inspect -f '{{.State.Running}}' $APP)" = false ] || fail "an unseeded database was put into service"
 (cd "$work" && IMAGE_TAG="$CRASH" docker compose --env-file .env down) >/dev/null 2>&1
 docker volume rm $DB_VOLUME >/dev/null
-pass "failed first deployment: app stopped, nothing recorded"
+pass "failed first deployment: app stopped, nothing recorded, --init still required"
 
 # --- first deployment of the previous release ----------------------------------------------------------------
 expect 0 "$PREV" --init
@@ -177,6 +181,7 @@ expect 0 "$NEW"
 said "backup written to"
 [ "$(running)" = "$NEW" ] && [ "$(recorded previous)" = "$PREV" ] || fail "release history wrong after upgrade"
 [ "$(content)" = "$edited" ] || fail "the upgrade changed content"
+cp "$(ls "$work"/backups/*.dump | sort | tail -n 1)" "$work/head-schema.dump" # taken by this deploy
 http / | grep -q "Edited by the owner" || fail "edited content not served"
 headers="$(head_of /)"
 for name in content-security-policy x-content-type-options referrer-policy x-frame-options strict-transport-security cache-control; do
@@ -251,6 +256,44 @@ for bad in 's|^SITE_URL=.*|SITE_URL=http://rehearsal.example.test|' 's|^APP_DB_P
 done
 pass "unusable settings or database password: refused before the running container is touched"
 
+# A "docker" that writes part of a dump and then fails, put in front of the real one.
+mkdir "$work/shim"
+printf '#!/usr/bin/env bash\ncase "$*" in *pg_dump*) printf partial; exit 1 ;; esac\nexec "%s" "$@"\n' \
+  "$(command -v docker)" >"$work/shim/docker"
+chmod +x "$work/shim/docker"
+dumps="$(ls "$work/backups")"
+got=0
+output="$(PATH="$work/shim:$PATH" deploy "$NEW" 2>&1)" || got=$?
+[ "$got" = 1 ] || fail "a failed backup exited $got"
+said "backup failed"
+[ "$(ls "$work/backups")" = "$dumps" ] || fail "a partial dump was kept"
+unchanged "failed backup"
+pass "failed backup: nothing changed and no partial dump left"
+
+# The SSH session drops after the switch: whatever read the output is gone.
+dropped() { # dropped <signal sent as well, or none>
+  local reader pid got=0 lines
+  lines="$(wc -l <"$work/state/history.log")"
+  exec 7> >(exec cat >/dev/null)
+  reader=$!
+  (cd "$work" && exec scripts/deploy.sh "$UNREADY") >&7 2>&7 7>&- &
+  pid=$!
+  exec 7>&-
+  for _ in $(seq 1 120); do [ "$(running 2>/dev/null)" = "$UNREADY" ] && break; sleep 1; done
+  [ "$(running)" = "$UNREADY" ] || fail "dropped session: the switch never happened"
+  kill "$reader"
+  [ "$1" = none ] || kill -"$1" $pid
+  wait $pid || got=$?
+  output="$(tail -n +"$((lines + 1))" "$work/state/history.log")"
+  [ "$got" = 1 ] || fail "dropped session ($1) exited $got"
+  said "restored: $NEW is serving again"
+  [ ! -e "$work/state/lock" ] || fail "dropped session left the lock"
+  unchanged "dropped session ($1)"
+}
+dropped HUP
+dropped none
+pass "dropped session, with and without a hang-up signal: the deploy ran on and restored the previous image"
+
 mkdir "$work/state/lock"
 expect 1 "$NEW"
 said "another deployment is running"
@@ -307,21 +350,76 @@ for _ in $(seq 1 30); do [ "$(status /ready)" = 200 ] && break; sleep 1; done
 [ "$(content)" = "$edited" ] || fail "content lost across down -v and up"
 pass "containers removed with 'down -v' and recreated: database and edits intact"
 
-dump="$(ls "$work"/backups/*.dump | sort | tail -1)"
 [ "$(ls "$work"/backups/*.dump | wc -l)" -le 5 ] || fail "old backups are not pruned"
-sql "UPDATE content_slot SET value='Changed after the dump' WHERE key='headline'"
-# The steps in ROLLBACK.md, "Restore the database".
-dc stop portfolio-app >/dev/null 2>&1
-dc exec -T portfolio-db dropdb -U postgres portfolio_db
-dc exec -T portfolio-db createdb -U postgres -O portfolio_app portfolio_db
-dc exec -T portfolio-db pg_restore -U postgres -d portfolio_db --exit-on-error <"$dump" || fail "backup does not restore"
-# The dump may come from a newer release than the running one; ROLLBACK.md says that this error is expected then.
-output="$(dc run --rm --no-deps -T portfolio-app alembic upgrade head 2>&1)" || said "Can't locate revision"
-dc up -d --wait portfolio-app >/dev/null 2>&1 || fail "app does not start on the restored database"
-for _ in $(seq 1 30); do [ "$(status /ready)" = 200 ] && break; sleep 1; done
-[ "$(status /ready)" = 200 ] && [ "$(content)" = "$edited" ] || fail "restored database is not served as dumped"
+pass "old pre-deploy backups are pruned"
+
+# --- restoring dumps ------------------------------------------------------------------------------------------
+kept() { sql "SELECT count(*) FROM pg_database WHERE datname LIKE 'portfolio_db_replaced_%'"; }
+headline() { sql "UPDATE content_slot SET value='$1' WHERE key='headline'"; }
+dump_of() { docker exec $DBC pg_dump -U postgres -Fc "$1"; }
+untouched() { # the same container, the same data, no half-restored database
+  [ "$(docker inspect -f '{{.Id}}' $APP)" = "$container" ] || fail "$1: the app was replaced"
+  [ "$(content)" = "$edited" ] && [ "$(kept)" = 0 ] || fail "$1: the live database changed"
+  [ "$(sql "SELECT count(*) FROM pg_database WHERE datname='portfolio_db_incoming'")" = 0 ] ||
+    fail "$1: a half-restored database was left"
+  [ "$(status /ready)" = 200 ] || fail "$1: site not serving"
+}
+container="$(docker inspect -f '{{.Id}}' $APP)"
+
+head -c 3000 "$work/head-schema.dump" >"$work/truncated.dump"
+expect 1 --restore "$work/truncated.dump"
+said "live database is untouched"
+untouched "truncated dump"
+
+docker exec $DBC createdb -U postgres -O portfolio_app scratch
+docker exec -i $DBC pg_restore -U postgres -d scratch --exit-on-error <"$work/head-schema.dump"
+docker exec $DBC psql -U postgres -d scratch -qc "ALTER TABLE project RENAME COLUMN image TO image_gone"
+dump_of scratch >"$work/unusable.dump"
+docker exec $DBC dropdb -U postgres scratch
+expect 1 --restore "$work/unusable.dump"
+said "cannot serve the dump"
+untouched "unusable dump"
+pass "a damaged or unusable dump is refused with the live database untouched"
+
+# A newer schema than the running release knows: restored without migrating.
+dump_of portfolio_db >"$work/newer-schema.dump"
+headline "Changed after the dump"
+expect 0 --restore "$work/newer-schema.dump"
+said "from a newer release: not migrated"
+[ "$(content)" = "$edited" ] && [ "$(status /ready)" = 200 ] && [ "$(status /)" = 200 ] || fail "newer dump not served"
+[ "$(sql 'SELECT version_num FROM alembic_version')" = 9998 ] || fail "newer dump was migrated"
+[ "$(kept)" = 1 ] || fail "the previous database was not kept"
+pass "dump from a newer schema: served by the older release, previous database kept"
+
+# An older schema than the running release: migrated before it is swapped in.
+NEWER="$(derive newer "$(migration 9998 '    op.execute("ALTER TABLE project ADD COLUMN added_later text")\n    op.execute("CREATE TABLE added_later (id int)")\n')")"
+expect 0 "$NEWER"
+headline "Changed after the dump"
+expect 0 --restore "$work/head-schema.dump"
+said "migrated to the schema of this release"
+[ "$(sql 'SELECT version_num FROM alembic_version')" = 9998 ] || fail "older dump was not migrated"
+[ "$(sql "SELECT count(*) FROM information_schema.columns WHERE table_name='project' AND column_name='added_later'")" = 1 ] ||
+  fail "migrated column missing"
+[ "$(content)" = "$edited" ] && [ "$(status /ready)" = 200 ] || fail "older dump not served"
 [ "$(sql "SELECT string_agg(DISTINCT tableowner, ',') FROM pg_tables WHERE schemaname='public'")" = portfolio_app ] ||
   fail "restored tables have the wrong owner"
-pass "pre-deploy backup restores over the live database by the documented steps"
+expect 0 "$NEWER" # the app role can still log in and migrate the restored database
+[ "$(kept)" = 2 ] || fail "previous databases were not kept"
+pass "dump from an older schema: migrated, swapped in, deployable afterwards"
+
+headline "Newest edit"
+(cd "$work" && exec scripts/deploy.sh --restore "$work/head-schema.dump") >"$work/interrupted.log" 2>&1 &
+pid=$!
+for _ in $(seq 1 120); do [ "$(kept 2>/dev/null)" = 3 ] && break; sleep 1; done
+[ "$(kept)" = 3 ] || fail "interrupted restore: the databases were never swapped"
+kill -TERM $pid
+got=0
+wait $pid || got=$?
+output="$(cat "$work/interrupted.log")"
+[ "$got" = 1 ] || fail "interrupted restore exited $got"
+said "put the previous database back"
+[ "$(sql "SELECT value FROM content_slot WHERE key='headline'")" = "Newest edit" ] || fail "interrupted restore lost the newest edit"
+[ "$(kept)" = 2 ] && [ "$(status /ready)" = 200 ] || fail "interrupted restore left the site wrong"
+pass "interrupted restore: the previous database and app are back"
 
 echo "REHEARSAL PASSED"
