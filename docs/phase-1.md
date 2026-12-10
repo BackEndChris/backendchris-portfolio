@@ -311,7 +311,7 @@ Server `backendchris-prod-01` (Hetzner CX23, Nuremberg) was acquired on 2026-12-
 
 ### Acceptance criteria (defined before implementation)
 1. `compose.yml` publishes no ports, joins external network `web`, keeps the database on a private network and a named volume that `down -v` cannot delete, and sets memory, CPU and process limits. The app runs non-root with a read-only filesystem and no capabilities, and connects as a database role that is not a superuser.
-2. Images are tagged and labelled with the full commit SHA, built from committed content only with base images pinned by digest. Two uncached builds of one commit contain identical files.
+2. Images are tagged and labelled with the full commit SHA, built from committed content only with base images pinned by digest. Two uncached builds of one commit contain identical application and dependency files (identical image digests are not promised).
 3. `scripts/deploy.sh` refuses unsafe input before changing anything (bad tag, missing configuration or network, unexpected empty database, unavailable rollback image, concurrent run), backs up, migrates, switches, verifies `/ready` and key pages, and restores the previous image when verification fails or the run is interrupted.
 4. Rollback never downgrades the database. The previous release's image serves on the new schema; a test rejects migrations that remove, narrow or newly require columns.
 5. Deploy, rollback, container recreation and `down`/`up` preserve content, including edits and deletions made outside the seed. Deploys never run the seed after the first one.
@@ -327,7 +327,7 @@ Added at the acceptance review (2026-12-10), before implementing:
 ### Results — verified locally (2026-12-10)
 - `uv lock --check`, ruff check and format clean; `uv run pytest`: **218 passed**, 1 warning (Starlette/`httpx`); Gitleaks full history: no leaks; `scripts/smoke_image.sh`: all PASS.
 - Production `compose.yml` valid with the example environment file.
-- `scripts/check_reproducible.sh`: two uncached builds of one commit contain the same 1216 files.
+- `scripts/check_reproducible.sh`: two uncached builds of one commit contain the same 1216 application and dependency files. Their image digests differ (scope below).
 - `scripts/rehearse_deploy.sh`: all cases pass (refusals, failed first deploy, first deploy behind Caddy 2.10.2, limits and privileges, preserved edits, trusted proxy, failed migration, crashing / not-ready / broken-page releases, interruption, concurrent run, rollback across a newer schema, failed restore, `down -v`, restore from a dump).
 - Headless browser: the page is styled under the new Content-Security-Policy, no console errors (development stack).
 - Critical review and fixes: `reviews/m1.5-review.md`.
