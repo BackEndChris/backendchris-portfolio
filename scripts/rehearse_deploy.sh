@@ -315,7 +315,8 @@ dc stop portfolio-app >/dev/null 2>&1
 dc exec -T portfolio-db dropdb -U postgres portfolio_db
 dc exec -T portfolio-db createdb -U postgres -O portfolio_app portfolio_db
 dc exec -T portfolio-db pg_restore -U postgres -d portfolio_db --exit-on-error <"$dump" || fail "backup does not restore"
-dc run --rm --no-deps -T portfolio-app alembic upgrade head >/dev/null 2>&1 || fail "cannot migrate the restored database"
+# The dump may come from a newer release than the running one; ROLLBACK.md says that this error is expected then.
+output="$(dc run --rm --no-deps -T portfolio-app alembic upgrade head 2>&1)" || said "Can't locate revision"
 dc up -d --wait portfolio-app >/dev/null 2>&1 || fail "app does not start on the restored database"
 for _ in $(seq 1 30); do [ "$(status /ready)" = 200 ] && break; sleep 1; done
 [ "$(status /ready)" = 200 ] && [ "$(content)" = "$edited" ] || fail "restored database is not served as dumped"

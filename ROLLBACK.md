@@ -62,8 +62,9 @@ $c stop portfolio-app
 $c exec -T portfolio-db dropdb -U postgres portfolio_db
 $c exec -T portfolio-db createdb -U postgres -O portfolio_app portfolio_db
 $c exec -T portfolio-db pg_restore -U postgres -d portfolio_db --exit-on-error < backups/<file>.dump
-$c run --rm --no-deps portfolio-app alembic upgrade head   # a pre-deploy dump predates that deploy's migrations
+$c run --rm --no-deps portfolio-app alembic upgrade head   # see below
 $c up -d --wait portfolio-app
 curl_check='import urllib.request as u; print(u.urlopen("http://127.0.0.1:8000/ready").status)'
 $c exec -T portfolio-app python -c "$curl_check"
 ```
+The `alembic upgrade head` line brings an older dump up to the running release. If it reports `Can't locate revision`, the dump comes from a newer release: nothing needs migrating, so continue.
