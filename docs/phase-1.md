@@ -347,3 +347,8 @@ Criteria 1–6 and 8 are met locally; 7 also needs the CI run.
 - 2026-12-10: no CI deploy workflow yet (D6 expected one); it needs publication approval and server credentials. Deployment is by script on the server (`decisions/0005`, proposed).
 - 2026-12-10: `deploy/rehearsal.Caddyfile` copies Infra's header snippet for testing only.
 
+### Acceptance review (2026-12-10)
+- First CI run on `b8cc18b`: [run 48558647908](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48558647908), all three jobs success, including every rehearsal case on Linux.
+- Criteria 9 and 10 added and met locally; findings 9 and 10 in `reviews/m1.5-review.md`.
+- The extended rehearsal passes locally (27 cases). Without each of three earlier fixes it fails at the matching case.
+- CI result for the final head is recorded on the pull request.

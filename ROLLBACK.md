@@ -71,6 +71,8 @@ The previous database is kept as `portfolio_db_replaced_<time>`. Once the restor
 ```bash
 docker exec portfolio-portfolio-db-1 dropdb -U postgres portfolio_db_replaced_<time>
 ```
+If the script is killed outright during step 3, list the databases (`docker exec portfolio-portfolio-db-1 psql -U postgres -l`), remove `state/lock` and make sure the one called `portfolio_db` is the one you want before starting the app.
+
 If step 3 reports `RESTORE FAILED` naming that database, the old data is still in it: fix the database container first, then rename it back with `ALTER DATABASE ... RENAME TO portfolio_db`.
 
 **On a new server** (disaster recovery): deploy with `--init`, then restore the off-server backup.

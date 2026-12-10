@@ -20,7 +20,7 @@ Status: **application side implemented and rehearsed locally (M1.5); the items u
 4. `/srv/portfolio/.env` from the template, `chmod 600`. Generate passwords on the server (`openssl rand -hex 32`); letters and digits only.
 5. Free resources: app 256 MB / 0.5 CPU, database 512 MB / 1 CPU (limits set in `compose.yml`), disk for images and up to five pre-deploy dumps.
 6. Log rotation (Infra's `server/docker-daemon.json` covers size). A retention **period** for app and Caddy logs, which size-based rotation does not enforce; the privacy page needs it.
-7. Backups: `docker exec portfolio-portfolio-db-1 pg_dump -U postgres -Fc portfolio_db`, copied off the server. The dumps `deploy.sh` writes to `/srv/portfolio/backups/` stay on the same disk and are not backups.
+7. Backups: `docker exec portfolio-portfolio-db-1 pg_dump -U postgres -Fc portfolio_db`, copied off the server. Restore with `scripts/deploy.sh --restore <dump>`; it needs free disk for a second copy of the database. The dumps `deploy.sh` writes to `/srv/portfolio/backups/` stay on the same disk and are not backups.
 8. Whether Cloudflare only resolves DNS or proxies traffic (affects client IPs and the privacy page). Infra's setup guide says "DNS only".
 
 ## Getting an image onto the server before publication

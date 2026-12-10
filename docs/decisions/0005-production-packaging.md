@@ -7,6 +7,7 @@
 - Reproducibility means: two builds of one commit contain byte-identical application and dependency files (`/srv/app`, `/opt/venv`, without `.pyc`). It does not mean identical image digests (timestamps and metadata differ). A rebuilt image is equivalent, not the same artefact; rollback therefore reuses the kept image.
 - A script on the server (`scripts/deploy.sh`) backs up, migrates, switches, verifies and restores. No orchestrator and no push-based CD yet.
 - Rollback switches images only. Migrations may only add or widen.
+- A restore never drops the live database: the dump is loaded beside it and the two are renamed in one transaction.
 - The database volume is created outside Compose. The app uses its own non-superuser role, which owns the database.
 - The app container is read-only without capabilities.
 - The app sets CSP and cache headers; Caddy sets TLS and HSTS.
