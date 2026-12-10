@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0–M1.4 closed. M1.5 not started; it needs the owner's approval.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0–M1.4 closed. M1.5 implemented and verified locally; awaiting remote CI and the owner's acceptance.** The VPS `backendchris-prod-01` exists but is not yet configured; nothing is deployed.
 
 **No public release before the admin panel works** (owner decision 2026-12-10, `decisions/0004`).
 
@@ -85,8 +85,8 @@ Not legal advice; the owner decides, preferably with a legal check.
 | Project screenshots (`project.image` is stored, not shown) | Admin panel (3) |
 | API documentation links (`project.docs_url` is stored, not shown) | Project APIs (5) |
 | Demos at `/projects/{slug}/demo` and their links (`project.demo_path`) | Project APIs and demos (5–6) |
-| Security response headers, split per `infra-handoff.md`; verify the combined result over HTTPS | M1.5, then on the VPS; stricter set before the admin panel |
-| Rollback rehearsal with `ROLLBACK.md` | M1.5 |
+| Verify the combined response headers over HTTPS on the real server (app side done in M1.5) | VPS; revise the policy before the admin panel |
+| Image publication and a CI deploy workflow | Needs owner approval; before or with the first VPS deployment |
 
 ## Publication requirements (outstanding)
 - GitHub push to `https://github.com/BackEndChris/backendchris-portfolio` requires owner approval. Remote CI result must then be read and recorded before M1.0 is formally closed.
@@ -318,3 +318,27 @@ Server `backendchris-prod-01` (Hetzner CX23, Nuremberg) was acquired on 2026-12-
 6. The app sets a Content-Security-Policy and cache headers; the split with Caddy is documented and checked against Infra's Caddy snippet.
 7. A rehearsal in disposable resources proves 3–6 including failure cases, locally and in CI.
 8. `ROLLBACK.md` and `docs/infra-handoff.md` state everything the server must provide, and what only the VPS can verify.
+
+### Results — verified locally (2026-12-10)
+- `uv lock --check`, ruff check and format clean; `uv run pytest`: **218 passed**, 1 warning (Starlette/`httpx`); Gitleaks full history: no leaks; `scripts/smoke_image.sh`: all PASS.
+- Production `compose.yml` valid with the example environment file.
+- `scripts/check_reproducible.sh`: two uncached builds of one commit contain the same 1216 files.
+- `scripts/rehearse_deploy.sh`: all cases pass (refusals, failed first deploy, first deploy behind Caddy 2.10.2, limits and privileges, preserved edits, trusted proxy, failed migration, crashing / not-ready / broken-page releases, interruption, concurrent run, rollback across a newer schema, failed restore, `down -v`, restore from a dump).
+- Headless browser: the page is styled under the new Content-Security-Policy, no console errors (development stack).
+- Critical review and fixes: `reviews/m1.5-review.md`.
+
+Criteria 1–6 and 8 are met locally; 7 also needs the CI run.
+
+### Needs remote CI
+- The rehearsal and reproducibility steps added to `container-smoke` have never run on a Linux runner.
+
+### Needs the VPS
+- Server prerequisites in `infra-handoff.md` (Infra's confirmation pending).
+- First deploy and a rollback on `backendchris-prod-01`, including building the image there or publishing it.
+- Visitor IP and response headers through the real Caddy over HTTPS (IPv4); Lighthouse over HTTPS.
+- Behaviour after a server reboot, resource use under the limits, off-server backup and restore.
+
+### Deviations and notes
+- 2026-12-10: no CI deploy workflow yet (D6 expected one); it needs publication approval and server credentials. Deployment is by script on the server (`decisions/0005`, proposed).
+- 2026-12-10: `deploy/rehearsal.Caddyfile` copies Infra's header snippet for testing only.
+
