@@ -28,6 +28,8 @@ scripts/deploy.sh --rollback <sha>    # a specific one
 ```
 Rollback only switches the image, with the same verification. **It never downgrades or restores the database**, so edits made since the newer release are kept. Do not check out an older commit first.
 
+Running `--rollback` twice returns to the release you rolled away from.
+
 `state/current`, `state/previous` and `state/history.log` record what ran. To run other Compose commands:
 ```bash
 docker compose --env-file .env --env-file state/release.env ps
@@ -48,6 +50,9 @@ docker compose --env-file .env --env-file state/release.env ps
 
 If the script was killed outright (power loss, `kill -9`), remove `state/lock`, check which image runs (`docker inspect -f '{{.Config.Image}}' portfolio-app`) and deploy the one you want.
 
+## A failed first deployment
+Fix the cause and run the same `--init` command again. If the database role was never created (for example the init script could not be read), the new volume is unusable: remove it with `docker volume rm portfolio_db`. Only do that when it has never held content.
+
 ## Restore the database (last resort: loses everything changed since the dump)
 Take a fresh dump first. Then stop the app, replace the database and start again:
 ```bash
@@ -57,7 +62,8 @@ $c stop portfolio-app
 $c exec -T portfolio-db dropdb -U postgres portfolio_db
 $c exec -T portfolio-db createdb -U postgres -O portfolio_app portfolio_db
 $c exec -T portfolio-db pg_restore -U postgres -d portfolio_db --exit-on-error < backups/<file>.dump
-$c up -d portfolio-app
+$c run --rm --no-deps portfolio-app alembic upgrade head   # a pre-deploy dump predates that deploy's migrations
+$c up -d --wait portfolio-app
 curl_check='import urllib.request as u; print(u.urlopen("http://127.0.0.1:8000/ready").status)'
 $c exec -T portfolio-app python -c "$curl_check"
 ```

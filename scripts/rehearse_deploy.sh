@@ -118,6 +118,11 @@ said "SITE_URL"
 expect 1 "$NEW" --init
 said "CHANGE-ME"
 mv "$work/env.good" "$work/.env"
+sed 's/^APP_DB_PASSWORD=.*/APP_DB_PASSWORD=has$dollar/' "$work/.env" >"$work/env.bad"
+mv "$work/.env" "$work/env.good" && mv "$work/env.bad" "$work/.env" && chmod 600 "$work/.env"
+expect 1 "$NEW" --init
+said "only letters and digits"
+mv "$work/env.good" "$work/.env"
 expect 1 0000000000000000000000000000000000000000 --init
 said "neither here nor can it be pulled"
 ! docker volume inspect $DB_VOLUME >/dev/null 2>&1 || fail "a refused deploy created the database volume"
@@ -156,6 +161,10 @@ docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' $WEB_NETWORK 
 [ "$(sql "SELECT tableowner FROM pg_tables WHERE tablename='project'")" = portfolio_app ] || fail "migrations did not run as the app role"
 docker inspect -f '{{json .Config.Env}}' $APP | grep -q POSTGRES_PASSWORD && fail "the app received the superuser password"
 pass "no published ports, limits applied, read-only non-root app, private database, unprivileged database role"
+
+expect 1 "$PREV" --init
+said "only for the first deployment"
+pass "--init refused once a release is recorded"
 
 # --- edits made after the seed, as the admin panel will make them ------------------------------------------
 sql "UPDATE content_slot SET value='Edited by the owner' WHERE key='headline';
@@ -228,6 +237,20 @@ said "restored: $NEW is serving again"
 unchanged "interrupted deploy"
 pass "interrupted deploy: previous image restored, lock released"
 
+cp "$work/.env" "$work/env.good"
+for bad in 's|^SITE_URL=.*|SITE_URL=http://rehearsal.example.test|' 's|^APP_DB_PASSWORD=.*|APP_DB_PASSWORD=wrongpassword|'; do
+  sed "$bad" "$work/env.good" >"$work/.env"
+  before="$(docker inspect -f '{{.Id}}' $APP)"
+  expect 1 --rollback "$PREV"
+  said "nothing was switched"
+  [ "$(docker inspect -f '{{.Id}}' $APP)" = "$before" ] || fail "a bad .env replaced the running container"
+  expect 1 "$NEW"
+  said "nothing was switched"
+  cp "$work/env.good" "$work/.env"
+  unchanged "bad .env"
+done
+pass "unusable settings or database password: refused before the running container is touched"
+
 mkdir "$work/state/lock"
 expect 1 "$NEW"
 said "another deployment is running"
@@ -285,11 +308,19 @@ for _ in $(seq 1 30); do [ "$(status /ready)" = 200 ] && break; sleep 1; done
 pass "containers removed with 'down -v' and recreated: database and edits intact"
 
 dump="$(ls "$work"/backups/*.dump | sort | tail -1)"
-docker exec $DBC createdb -U postgres restore_check
-docker exec -i $DBC pg_restore -U postgres -d restore_check --no-owner --exit-on-error <"$dump" || fail "backup does not restore"
-[ "$(docker exec $DBC psql -U postgres -d restore_check -qtAc "SELECT value FROM content_slot WHERE key='headline'")" = "Edited by the owner" ] ||
-  fail "restored backup lacks the edit"
 [ "$(ls "$work"/backups/*.dump | wc -l)" -le 5 ] || fail "old backups are not pruned"
-pass "pre-deploy backup restores into a fresh database"
+sql "UPDATE content_slot SET value='Changed after the dump' WHERE key='headline'"
+# The steps in ROLLBACK.md, "Restore the database".
+dc stop portfolio-app >/dev/null 2>&1
+dc exec -T portfolio-db dropdb -U postgres portfolio_db
+dc exec -T portfolio-db createdb -U postgres -O portfolio_app portfolio_db
+dc exec -T portfolio-db pg_restore -U postgres -d portfolio_db --exit-on-error <"$dump" || fail "backup does not restore"
+dc run --rm --no-deps -T portfolio-app alembic upgrade head >/dev/null 2>&1 || fail "cannot migrate the restored database"
+dc up -d --wait portfolio-app >/dev/null 2>&1 || fail "app does not start on the restored database"
+for _ in $(seq 1 30); do [ "$(status /ready)" = 200 ] && break; sleep 1; done
+[ "$(status /ready)" = 200 ] && [ "$(content)" = "$edited" ] || fail "restored database is not served as dumped"
+[ "$(sql "SELECT string_agg(DISTINCT tableowner, ',') FROM pg_tables WHERE schemaname='public'")" = portfolio_app ] ||
+  fail "restored tables have the wrong owner"
+pass "pre-deploy backup restores over the live database by the documented steps"
 
 echo "REHEARSAL PASSED"

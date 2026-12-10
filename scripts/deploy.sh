@@ -59,7 +59,8 @@ pending="" # the image to restore if the script ends while a switch is unconfirm
 
 # Replace the app container with the given image.
 switch_to() {
-  IMAGE_TAG="$1" compose up -d --no-deps portfolio-app
+  # Always a new container: configuration changes apply and the restart count starts at zero.
+  IMAGE_TAG="$1" compose up -d --no-deps --force-recreate portfolio-app
 }
 
 # The container runs the wanted image, is healthy, is ready, and its key pages answer.
@@ -128,7 +129,9 @@ finish() {
 }
 compose_stop() { IMAGE_TAG="$target" compose stop portfolio-app; }
 trap finish EXIT
-trap 'exit 1' INT TERM HUP
+trap 'exit 1' INT TERM
+# A dropped SSH session takes the terminal with it: keep writing to the log while restoring.
+trap 'exec >>state/history.log 2>&1; exit 1' HUP
 
 # --- checks that change nothing ----------------------------------------------------------------------
 [ -f .env ] || die ".env is missing (template: deploy/portfolio.env.example)"
@@ -137,6 +140,10 @@ case "$(uname -s)" in
   *) [ "$(stat -c %a .env)" = 600 ] || die ".env must have mode 600" ;;
 esac
 ! grep -q "CHANGE-ME" .env || die ".env still contains CHANGE-ME placeholders"
+# Anything else is truncated by Compose ("$") or breaks the database URL.
+! grep -E '^(POSTGRES|APP_DB)_PASSWORD=' .env | tr -d '\r' | grep -qvE '^[A-Z_]+=[A-Za-z0-9]+$' ||
+  die "database passwords in .env may contain only letters and digits"
+[ "$init" = false ] || [ -z "$current" ] || die "--init is only for the first deployment; $current is recorded"
 problem="$(IMAGE_TAG="$target" compose config -q 2>&1)" || die "configuration: $problem"
 docker network inspect "$WEB_NETWORK" >/dev/null 2>&1 ||
   die "network '$WEB_NETWORK' does not exist; Infra's Caddy stack creates it"
@@ -146,6 +153,9 @@ if ! docker volume inspect "$DB_VOLUME" >/dev/null 2>&1; then
   [ "$init" = true ] || die "database volume '$DB_VOLUME' does not exist. Only a first deployment (--init) creates it; otherwise find out where the data went"
   new_volume=true
 fi
+# Without a recorded release the database may be empty: seeding it must be asked for.
+[ "$mode" = rollback ] || [ -n "$current" ] || [ "$init" = true ] ||
+  die "no release is recorded here; a first deployment needs --init"
 
 available() {
   docker image inspect "$IMAGE_REPO:$1" >/dev/null 2>&1 || docker pull "$IMAGE_REPO:$1" >/dev/null 2>&1
@@ -163,11 +173,21 @@ log "$mode: $target (running: ${current:-nothing})"
 [ "$new_volume" = false ] || docker volume create "$DB_VOLUME" >/dev/null
 IMAGE_TAG="$target" compose up -d --wait --wait-timeout 120 portfolio-db >/dev/null 2>&1 ||
   die "the database did not become healthy"
+# The same settings serve the new and the restored release, so a bad .env must stop us before the switch.
+IMAGE_TAG="$target" compose run --rm --no-deps -T portfolio-app python -c '
+from app.config import get_settings
+from app.db import create_db_engine
+settings = get_settings()
+create_db_engine(settings.database_url.get_secret_value(), settings.db_connect_timeout_seconds).connect()
+' >state/preflight.err 2>&1 || {
+  tail -n 5 state/preflight.err >&2
+  die "the app cannot start with this configuration or cannot log in to the database; nothing was switched"
+}
 
 if [ "$mode" = deploy ]; then
   backup="backups/$(date -u +%Y%m%dT%H%M%SZ)-before-${target:0:12}.dump"
   (umask 077 && IMAGE_TAG="$target" compose exec -T portfolio-db pg_dump -U postgres -Fc portfolio_db >"$backup") ||
-    die "backup failed; nothing was changed"
+    { rm -f -- "$backup"; die "backup failed; nothing was changed"; }
   log "backup written to $backup"
   # Keep the newest few. These protect against a bad migration; the real backups are Infra's job.
   find backups -name '*.dump' | sort -r | tail -n +"$((KEEP_BACKUPS + 1))" | while read -r old; do rm -- "$old"; done
