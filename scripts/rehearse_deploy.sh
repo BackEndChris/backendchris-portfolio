@@ -6,7 +6,8 @@
 #
 # Deploys committed code only: commit before running. Needs Docker, git, curl, a free 127.0.0.1:18080 and
 # a free 172.30.0.0/24 subnet.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "FAIL: unexpected error at line $LINENO" >&2' ERR
 export MSYS_NO_PATHCONV=1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -54,7 +55,9 @@ sql() { docker exec $DBC psql -v ON_ERROR_STOP=1 -U postgres -d portfolio_db -qt
 running() { docker inspect -f '{{.Config.Image}}' $APP | cut -d: -f2; }
 recorded() { cat "$work/state/$1"; }
 http() { curl -s -m 10 "http://127.0.0.1:18080$1"; }
-status() { curl -s -o /dev/null -m 10 -w '%{http_code}' "http://127.0.0.1:18080$1" || true; }
+# No "-o /dev/null": with path conversion off, Windows curl cannot open it.
+status() { { curl -s -m 10 -w '\n%{http_code}' "http://127.0.0.1:18080$1" || true; } | tail -n 1; }
+head_of() { curl -sI -m 10 "http://127.0.0.1:18080$1" | tr -d '\r' | tr '[:upper:]' '[:lower:]'; }
 content() { sql "SELECT (SELECT value FROM content_slot WHERE key='headline'), (SELECT count(*) FROM project), (SELECT count(*) FROM skill)"; }
 
 # --- images -------------------------------------------------------------------------------------------
@@ -166,17 +169,17 @@ said "backup written to"
 [ "$(running)" = "$NEW" ] && [ "$(recorded previous)" = "$PREV" ] || fail "release history wrong after upgrade"
 [ "$(content)" = "$edited" ] || fail "the upgrade changed content"
 http / | grep -q "Edited by the owner" || fail "edited content not served"
-headers="$(curl -s -D - -o /dev/null "http://127.0.0.1:18080/" | tr -d '\r' | tr '[:upper:]' '[:lower:]')"
+headers="$(head_of /)"
 for name in content-security-policy x-content-type-options referrer-policy x-frame-options strict-transport-security cache-control; do
   [ "$(grep -c "^$name:" <<<"$headers")" = 1 ] || fail "header $name is not sent exactly once through Caddy: $headers"
 done
 grep -q "^server:" <<<"$headers" && fail "a Server header is sent"
 css="$(http / | grep -o '/assets/site.css?v=[0-9a-f]*')"
-curl -s -D - -o /dev/null "http://127.0.0.1:18080$css" | grep -qi "^cache-control: public, max-age=31536000, immutable" ||
+grep -q "^cache-control: public, max-age=31536000, immutable" <<<"$(head_of "$css")" ||
   fail "versioned stylesheet is not cached"
 pass "upgrade: backup taken, edits and deletions preserved, each header once through Caddy"
 
-curl -s -o /dev/null -H "X-Forwarded-For: 203.0.113.9" "http://127.0.0.1:18080/privacy?via=caddy"
+curl -s -H "X-Forwarded-For: 203.0.113.9" "http://127.0.0.1:18080/privacy?via=caddy" >/dev/null
 docker run --rm --network $WEB_NETWORK "$IMAGE_REPO:$NEW" python -c \
   'import urllib.request as u; u.urlopen(u.Request("http://portfolio-app:8000/privacy?via=other", headers={"X-Forwarded-For": "203.0.113.9"}))'
 sleep 1
