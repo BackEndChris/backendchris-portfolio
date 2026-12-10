@@ -2,7 +2,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import CheckConstraint, UniqueConstraint, inspect
+from sqlalchemy import CheckConstraint, UniqueConstraint, inspect, text
 
 from app.models import Base
 from tests.conftest import alembic_config, migrate
@@ -45,3 +45,14 @@ def test_constraint_names_match_models(db):
         assert {c["name"] for c in inspector.get_check_constraints(table.name)} == expected_checks, table.name
         assert {c["name"] for c in inspector.get_unique_constraints(table.name)} == expected_uniques
         assert inspector.get_pk_constraint(table.name)["name"] == f"pk_{table.name}"
+
+
+def test_upgrading_from_0001_keeps_existing_content(empty_db, test_database_url):
+    migrate(test_database_url, "0001")
+    with empty_db.begin() as conn:
+        conn.execute(text("INSERT INTO content_slot (key, value) VALUES ('headline', 'Kept')"))
+        conn.execute(text("INSERT INTO project (slug, title, summary) VALUES ('demo', 'Demo', 'Kept too')"))
+    migrate(test_database_url)
+    with empty_db.connect() as conn:
+        assert conn.execute(text("SELECT value FROM content_slot")).scalar_one() == "Kept"
+        assert conn.execute(text("SELECT summary FROM project")).scalar_one() == "Kept too"

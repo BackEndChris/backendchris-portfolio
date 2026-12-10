@@ -1,8 +1,10 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0–M1.2 closed. M1.3 implemented on branch `m1.3-public-pages`; awaiting the owner's visual review and merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
+Status: **M1.0–M1.3 closed. M1.4 and the review remediation are on branch `m1.4-seo-privacy`; awaiting merge approval.** Production infrastructure (VPS) does not exist yet; all work is local.
 
-PRD exit criterion for this phase: public pages deploy from `main` as SHA-tagged images; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. Requirements snapshot: `requirements.md`.
+**No public release before the admin panel works** (owner decision 2026-12-10, `decisions/0004`).
+
+PRD exit criterion for this phase (amended 2026-12-10): deployment from `main` as SHA-tagged images is prepared and verified; `/health` and `/ready` pass; a failing deploy rolls back automatically; trusted-proxy settings, named volumes and resource limits are in place. The site is **not** launched publicly in this phase. Requirements snapshot: `requirements.md`.
 
 Out of Phase 1: admin + TOTP, CV request flow, project demos, analytics, backups/monitoring (infra).
 
@@ -25,7 +27,7 @@ Amendments: milestone-aware checks (no vacuous checks as evidence); isolated dis
 | 1.2 | Data model, migrations, seed | + Alembic upgrade/downgrade/no-drift test, seed idempotence tests (second run changes nothing; edited rows preserved), test-DB isolation guard test |
 | 1.3 | Public pages + design | + route tests asserting real content, 375 px layout check, Tailwind build with checksum verification; accurate case-study content |
 | 1.4 | SEO, privacy, quality | + meta/OG/sitemap/robots tests, no `Set-Cookie` and no third-party requests on public pages, Lighthouse mobile ≥ 90 recorded |
-| 1.5 | Production-shaped packaging, deploy/rollback | + `docker compose config -q` (prod), no published ports, resource limits via `docker inspect`, volume survives `down`/`up`, SHA-tagged build (no push), `deploy.sh` auto-rollback rehearsal, **rollback to previous image verified against migrated schema**, `ROLLBACK.md` with limits and recovery |
+| 1.5 | Production-shaped packaging, deploy/rollback (no public launch) | + `docker compose config -q` (prod), no published ports, resource limits via `docker inspect`, volume survives `down`/`up`, SHA-tagged build (no push), `deploy.sh` auto-rollback rehearsal, **rollback to previous image verified against migrated schema**, `ROLLBACK.md` with limits and recovery |
 
 ### M1.0 acceptance criteria
 1. `backendchris-portfolio` is an independent Git repo (branch `main`), separate from `backendchris-infra`; repo-local noreply identity set; global config untouched.
@@ -39,12 +41,52 @@ Amendments: milestone-aware checks (no vacuous checks as evidence); isolated dis
 ### M1.0 results
 See bottom section "Results log".
 
-## Public release checklist (gates any eventual production release)
-- [ ] No placeholder content or placeholder case-study claims remain (`python -m app.seed check-placeholders` exits 0 on the production database)
-- [ ] Unfinished features hidden or removed (e.g. CV button destination reflects real functionality)
+## Public release blockers
+Every item blocks a public release. `python -m app.release` covers only the first.
+
+### Content and function
+- [ ] `python -m app.release` exits 0 on the production database (pages rendered as production would, mandatory content present, no placeholder values)
+- [ ] The authenticated admin panel and the content management it requires work (`decisions/0004`)
+- [ ] Unfinished features hidden or removed (e.g. the CV button destination reflects real functionality)
 - [ ] Remote CI green on the release commit
 - [ ] Production-dependent criteria run on the VPS (trusted proxy, rollback, HTTPS)
 - [ ] Owner approval for public deploy
+
+### Facts only the owner can supply
+Entered through the admin panel, never committed. The slot in brackets holds each on `/privacy`.
+- [ ] Controller name (`legal_controller_name`) and postal address (`legal_controller_address`). A username alone is unlikely to be enough, which conflicts with the wish to publish only `BackEndChris`.
+- [ ] Contact address for privacy requests (`legal_contact_email`) and public contact address (`contact_email`); the provider of that mailbox.
+- [ ] Hosting provider, server location and any other service handling requests (`privacy_hosting`).
+- [ ] Log retention period (`privacy_log_retention`).
+- [ ] How long contact messages are kept (`privacy_contact_retention`).
+- [ ] Who receives or processes contact messages (`privacy_recipients`).
+- [ ] Whether providing data is required, and what happens without it (`privacy_data_requirement`).
+- [ ] Publication date of the notice (`privacy_updated`).
+
+### Legal and production verification (Germany)
+Not legal advice; the owner decides, preferably with a legal check.
+- [ ] `/privacy` checked for completeness against Art. 13 GDPR, including legal bases and the retention, recipient and provision statements.
+- [ ] Impressum: whether § 5 DDG or § 18(1) MStV apply to a job-search portfolio (both would mean publishing name and address). No Impressum page exists yet.
+- [ ] Data processing agreement with the host and any other processor (Art. 28 GDPR).
+- [ ] Cloudflare's role (DNS only, or proxying visitor traffic) and any transfer outside the EU.
+- [ ] Retention actually enforced on the server (Docker's default log driver never deletes by age or size), covering reverse-proxy logs too.
+- [ ] Whether a German version of the privacy notice is needed.
+- [ ] `/privacy` re-read against what production really does, and updated before CV requests go live.
+
+## Future requirements (recorded, not built)
+| Requirement | Where |
+|---|---|
+| Media persistence: upload volume and serving route; photo and share image currently accept only `/static/` paths | Admin panel (PRD phase 3), media upload |
+| Photo and share-image file existence: reject or report a stored path with no file, on upload and in `python -m app.release` | Admin panel (3), media upload |
+| Automated browser layout regression tests (hero with and without photo, project grid at 1–7 projects, phone to desktop widths). Not before then: `CLAUDE.md` adds browser tests with the first interactive behaviour | Admin panel (3), the first interactive milestone |
+| Content-slot definitions: one list of keys, labels, types and which are mandatory (starts from `REQUIRED_SLOTS`) | Admin panel (3) |
+| Certification table and its management | Admin panel (3) |
+| Skill category ordering (now alphabetical) | Admin panel (3) |
+| Project screenshots (`project.image` is stored, not shown) | Admin panel (3) |
+| API documentation links (`project.docs_url` is stored, not shown) | Project APIs (5) |
+| Demos at `/projects/{slug}/demo` and their links (`project.demo_path`) | Project APIs and demos (5–6) |
+| Security response headers, split per `infra-handoff.md`; verify the combined result over HTTPS | M1.5, then on the VPS; stricter set before the admin panel |
+| Rollback rehearsal with `ROLLBACK.md` | M1.5 |
 
 ## Publication requirements (outstanding)
 - GitHub push to `https://github.com/BackEndChris/backendchris-portfolio` requires owner approval. Remote CI result must then be read and recorded before M1.0 is formally closed.
@@ -196,3 +238,63 @@ The owner set a reference image as the official visual target (`decisions/0003-v
 **Reference comparison:** the image arrived after the first pass. The home page was rebuilt to match it (role label, headline as the main heading, photo caption, plain project columns, wider container, footer) and compared at 1448 px; differences are listed in decision 0003. New content slots: `role`, `projects_intro`. Verified after the rebuild: `uv run pytest` **93 passed**; `smoke_dev.sh` rc 0; 28 views (1448, 1280, 768, 375 px) without horizontal scroll or external requests.
 
 **Open:** owner visual approval is still required before merge. A certifications section on About arrives with its table (Phase 3).
+
+### M1.3 — closed (2026-12-09)
+- Owner reviewed the site and approved the merge. PR #3 merged into `main`: merge commit `2d3def1`.
+- CI on `main` for `2d3def1`: [run 48409725694](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48409725694), `repo-hygiene`, `lint-and-test`, `container-smoke` all success.
+- No automatic attribution in the merge commit or `main` history.
+- Still placeholders (release checklist): photo, headline, introduction, projects introduction, biography, email, LinkedIn, skills, experience, education, case-study challenges and lessons.
+
+## M1.4 — SEO, privacy, quality (branch `m1.4-seo-privacy`)
+
+### Acceptance criteria (defined before implementation)
+1. Every public page has a title, meta description, canonical URL and Open Graph tags (type, site name, title, description, URL, image with size and alt). Absolute URLs come from the `SITE_URL` setting, never from the request's `Host` header. Production refuses to start without an `https://` `SITE_URL`.
+2. SEO text and the share image can be overridden by data (content slots), so the Phase 3 admin panel can manage them without a code change; defaults are built from existing content. Error pages are `noindex`.
+3. `/sitemap.xml` lists exactly the public pages and case studies; `/robots.txt` points to it.
+4. `/privacy` describes only what is implemented; owner- and production-specific facts are marked `[PLACEHOLDER]` data. It is linked from every page.
+5. No cookies, analytics, external fonts or third-party requests; the approved design is unchanged apart from a footer link.
+6. Lighthouse mobile: performance, accessibility, best practices and SEO each at least 90, recorded with the test conditions.
+7. Tests, ruff, lockfile, compose config, container smoke, layout check, Gitleaks and CI pass.
+
+### Results — verified locally (2026-12-09)
+- `uv run pytest`: **113 passed**, 1 warning (Starlette/`httpx`). ruff, `uv lock --check`, `compose config -q` clean; `scripts/smoke_dev.sh` rc 0, including `/privacy`, `/robots.txt`, `/sitemap.xml` and the share image.
+- Headless Chrome, 8 pages at 375, 768, 1280 and 1448 px: no horizontal scroll on any of 32 views, no external requests.
+
+**Lighthouse 13.7.0**, mobile preset (412 x 823 at 1.75x, simulated throttling: 150 ms RTT, about 1.6 Mbit/s, 4x CPU slowdown), headless Chrome 158 on Windows 10, against the local development container (`uvicorn --reload`, no TLS, proxy or compression). Run from a temporary folder; not a project dependency.
+
+| Page | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| `/` (3 runs) | 100 | 100 | 100 | 100 |
+| `/about` | 100 | 100 | 100 | 100 |
+| `/projects` | 100 | 100 | 100 | 100 |
+| `/projects/pokemon` | 100 | 100 | 100 | 100 |
+| `/projects/routewise` | 100 | 100 | 100 | 100 |
+| `/contact` | 100 | 100 | 100 | 100 |
+| `/privacy` | 100 | 100 | 100 | 100 |
+
+Home: first and largest contentful paint 1.0 s, total blocking time 0 ms, layout shift 0. Advisory insights remain on caching headers and the render-blocking stylesheet. Content is placeholder text and there is no photo, so scores must be re-measured with real content.
+
+### Needs the VPS or a public URL (pending)
+- Lighthouse over HTTPS through Caddy, with real content.
+- LinkedIn link preview; submission to Google Search Console.
+- `SITE_URL` set on the server; canonical, sitemap and share-image URLs resolving there.
+
+### Notes and deviations
+- New required production variable `SITE_URL` (see `infra-handoff.md`).
+- SEO overrides are content slots (`seo_<page>_title`, `seo_<page>_description`, `seo_image`; case studies `seo_project_<slug>_...`); none are seeded, so defaults come from content.
+- The share image is a committed static card with the name and role; changing those does not redraw it (the admin panel can replace it through `seo_image`).
+- No automatic Impressum: see the confirmation list above.
+
+### M1.4 — remote CI (2026-12-09)
+- PR #4, [run 48411601433](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48411601433) on `ab4eb2b`: `repo-hygiene`, `lint-and-test`, `container-smoke` success. The owner then asked for a cumulative review instead of merging.
+
+### M1.4 — review remediation (2026-12-10)
+Findings, fixes, evidence and the follow-up review: `reviews/m1.4-remediation.md`. Earlier M1.2–M1.4 smoke results ran with source mounted over the image; `scripts/smoke_image.sh` now tests the image as built.
+
+**M1.5 must also:** provide `SITE_URL` to the app and migration commands; gate deploys on `/ready`; keep `/health` as the container health check; rehearse rollback to the previous image on the migrated schema.
+
+### M1.4 — final verification (2026-12-10)
+- **No-photo hero:** in production without a photo, the text uses two columns from 1024 px. Screenshots of the photo and development-placeholder layouts at 375, 768, 1024 and 1448 px were byte-identical before and after.
+- **Assets:** `tests/test_assets.py` covers serving without a built stylesheet; `scripts/smoke_image.sh` checks the shipped CSS, its content type and version hash, and 404s.
+- **Lighthouse 13.7.0**, same conditions as the M1.4 run (mobile preset, simulated throttling, headless Chrome 158 on Windows 10, local development container): performance, accessibility, best practices and SEO **100** on all seven pages (home three times). Home: first and largest contentful paint 0.9 s, total blocking time 0 ms, layout shift 0. Additionally against the production image (not part of the original conditions): home without photo and About, 100 in all four. Placeholder content, no photo, no TLS; HTTPS measurements remain pending.
+- `uv run pytest`: 191 passed, 1 warning.

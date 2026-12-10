@@ -1,8 +1,8 @@
 # Public site content only: nothing here that would not belong on a public CV. This repo is public.
-# Text marked [PLACEHOLDER] must be replaced before any public release
-# (check with: python -m app.seed check-placeholders).
+# Text marked [PLACEHOLDER] is development content. Real personal content is not committed here: it is
+# entered through the admin panel, and the site is not released before that exists.
 # `apply` only adds items that were never seeded before; editing this file does not change existing rows
-# (use `replace --yes` for that).
+# (use `replace --yes` for that). Release readiness: python -m app.release
 #
 # Case-study text states only what the project repositories showed on 2026-12-09. Challenges and lessons
 # are personal experience, so they are left for the owner to write.
@@ -20,6 +20,16 @@ content_slots:
   contact_email: "[PLACEHOLDER] Contact email"
   linkedin_url: "[PLACEHOLDER] LinkedIn profile link"
   github_url: https://github.com/BackEndChris
+  # Privacy page facts. All must be confirmed before a public release (see docs/phase-1.md).
+  legal_controller_name: "[PLACEHOLDER] Name of the controller"
+  legal_controller_address: "[PLACEHOLDER] Postal address"
+  legal_contact_email: "[PLACEHOLDER] Contact email for privacy requests"
+  privacy_hosting: "[PLACEHOLDER] Hosting provider, server location and any other service that handles requests"
+  privacy_log_retention: "[PLACEHOLDER] How long server logs are kept"
+  privacy_contact_retention: "[PLACEHOLDER] How long contact messages are kept"
+  privacy_recipients: "[PLACEHOLDER] Who receives or processes contact messages"
+  privacy_data_requirement: "[PLACEHOLDER] Whether providing data is required, and what happens without it"
+  privacy_updated: "[PLACEHOLDER] Date of publication"
 
 skills:
   - key: placeholder-skill

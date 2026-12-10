@@ -12,13 +12,14 @@ Public personal website for recruiters, hiring managers and technical interviewe
 4. Self-serve content via a private admin panel.
 
 ## Scope
-- **Public pages:** Home, About, Projects (engineering case studies: problem, architecture, decisions, challenges, trade-offs, testing, lessons, stack, links), project demo pages, Contact, Privacy.
+- **Public pages:** Home, About, Projects (engineering case studies: problem, architecture, decisions, challenges, trade-offs, testing, lessons, stack, links), project demo pages (`/projects/{slug}/demo`; case studies stay at `/projects/{slug}`), Contact, Privacy.
+- **Release gate:** no public launch before the authenticated admin panel and its content management work; real personal content is entered there, never committed.
 - **v1 overall:** CV request flow with email + manual approval + 7-day expiring link; admin panel with mandatory TOTP 2FA, content slot editors, CV upload, request inbox; demos with rate limits and fallbacks; versioned images, health checks, verified deploys, documented rollback.
 - **Not in v1:** blog/CMS, multiple admins, public accounts, hosting LARP Finance, multi-language.
 
 ## Requirements that bind this repo
 - **FR4 discoverability:** title, meta description and Open Graph image per page; `sitemap.xml`, `robots.txt`; server-rendered content.
-- **FR5 operations:** images tagged by commit SHA (plus release tags), never `latest`; `GET /health` (process up) and `GET /ready` (DB reachable); deploy pulls the tag, restarts only this stack, waits for `/ready`, smoke-tests, and auto-rolls back on failure; `ROLLBACK.md`; backward-compatible migrations; Postgres data on named volumes.
+- **FR5 operations:** images tagged by commit SHA (plus release tags), never `latest`; `GET /health` (process up) and `GET /ready` (DB reachable and schema compatible); deploy pulls the tag, restarts only this stack, waits for `/ready`, smoke-tests, and auto-rolls back on failure; `ROLLBACK.md`; backward-compatible migrations; Postgres data on named volumes.
 - **Privacy:** privacy page; no tracking cookies; CV request data deleted after 12 months (later phase).
 - **Launch checklist (FR6) items touching the app:** trusted-proxy handling (forwarded headers trusted only from the reverse proxy), persistent volumes, no secrets in repo/image, resource limits, admin TOTP.
 
@@ -29,7 +30,7 @@ Python, FastAPI, Jinja2, HTMX, plain Tailwind, PostgreSQL, SQLAlchemy 2.0 + Alem
 Owner-approved reference image (2026-12-09, see `decisions/0003-visual-design.md`): white header; two-column desktop hero with a large square profile photo; light-grey projects band with three separated columns; responsive; one typeface in two weights, near-black text, one accent; no gradients, glows, glassmorphism, unnecessary shadows, animations, emoji headings or decorative illustrations; real content over decoration. Lighthouse 90+.
 
 ## Content management (Phase 3 admin panel)
-Without a source change, commit or redeployment: profile picture (upload, replace, remove), display name, role label, headline, introduction, section introductions, biography, skills, projects, case studies, experience, education, certifications, contact details, social links, CV replacement. Uploaded media persists across container recreation and deployments. The seed file only fills an empty site.
+Without a source change, commit or redeployment: profile picture (upload, replace, remove), display name, role label, headline, introduction, section introductions, biography, skills, projects, case studies, experience, education, certifications, contact details, social links, CV replacement, SEO titles, descriptions and share image, privacy-page owner details. Uploaded media persists across container recreation and deployments. The seed file only fills an empty site.
 
 ## Data model (portfolio DB)
 `admin_user`, `content_slot`, `skill`, `experience`, `education`, `certification`, `project`, `media_file`, `cv_file`, `cv_request`, `setting`. Phase 1 needs only the content tables; admin/CV tables arrive with their phases.

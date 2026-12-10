@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "macros.html" import prose, period %}
-{% block title %}About{% endblock %}
 {% block content %}
 <h1 class="mb-10">About</h1>
 {% if slots.bio %}
@@ -24,6 +23,7 @@
 </section>
 {% endif %}
 
+{% if experience or show_placeholders %}
 <section class="section-row">
   <h2>Experience</h2>
   <div class="section-body space-y-8">
@@ -38,7 +38,9 @@
     {% endfor %}
   </div>
 </section>
+{% endif %}
 
+{% if education or show_placeholders %}
 <section class="section-row">
   <h2>Education</h2>
   <div class="section-body space-y-8">
@@ -52,4 +54,5 @@
     {% endfor %}
   </div>
 </section>
+{% endif %}
 {% endblock %}

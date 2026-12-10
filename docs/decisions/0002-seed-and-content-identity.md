@@ -19,3 +19,6 @@ Seeding inside an Alembic data migration (runs once, mixes content with schema);
 
 ## Consequences
 Removing an item from the YAML does not remove it from the database. A slug (project primary key) should be treated as permanent.
+
+## Amendment, 2026-12-10
+`replace --yes` writes only the fields an item states in the file; omitted fields keep their value. `--only entity:key` limits a run to chosen items. Duplicate keys in the YAML are rejected. `replace` still restores a listed item that was deleted. The placeholder check moved to `python -m app.release` (decision 0004).

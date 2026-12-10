@@ -1,0 +1,111 @@
+"""The release check: what a visitor would see in production, plus mandatory content."""
+
+import pytest
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app import models, release
+from app.config import Settings, get_settings
+from app.release import REQUIRED_SLOTS, check_release
+from app.seed import DEFAULT_SEED_FILE, load_seed_file, run_seed
+
+# Obviously artificial test data; nothing here describes a real person.
+READY = {key: f"Test value for {key}" for key in REQUIRED_SLOTS} | {
+    "name": "Test Person",
+    "contact_email": "contact@example.com",
+    "legal_contact_email": "privacy@example.com",
+}
+
+
+@pytest.fixture
+def settings(test_database_url):
+    return Settings(database_url=test_database_url)
+
+
+@pytest.fixture
+def ready_db(db):
+    """Release-ready content with every optional part left out: no photo, skills, experience or education."""
+    with Session(db) as s, s.begin():
+        s.add_all(models.ContentSlot(key=key, value=value) for key, value in READY.items())
+        s.add(models.Project(slug="demo", title="Demo", summary="A summary", problem="A problem"))
+    return db
+
+
+def test_release_ready_content_passes_without_optional_parts(ready_db, settings):
+    assert check_release(settings) == []
+
+
+@pytest.mark.parametrize("key", REQUIRED_SLOTS)
+def test_every_mandatory_slot_is_required(ready_db, settings, key):
+    with Session(ready_db) as s, s.begin():
+        s.delete(s.get(models.ContentSlot, key))
+    assert f"missing content slot: {key}" in check_release(settings)
+
+
+def test_at_least_one_project_is_required(ready_db, settings):
+    with Session(ready_db) as s, s.begin():
+        s.execute(delete(models.Project))
+    assert "no projects" in check_release(settings)
+
+
+def test_contact_addresses_must_be_email_addresses(ready_db, settings):
+    with Session(ready_db) as s, s.begin():
+        s.get(models.ContentSlot, "contact_email").value = "ask me"
+    assert "content slot contact_email is not an email address" in check_release(settings)
+
+
+def test_placeholder_values_are_found_on_the_rendered_page_and_in_the_database(ready_db, settings):
+    with Session(ready_db) as s, s.begin():
+        s.scalars(select(models.Project)).one().summary = "[PLACEHOLDER] summary"
+    problems = check_release(settings)
+    assert "page / shows [PLACEHOLDER]" in problems
+    assert "page /projects/demo shows [PLACEHOLDER]" in problems
+    assert "placeholder value: project.summary (demo)" in problems
+
+
+def test_placeholder_written_by_a_template_is_found(ready_db, settings, monkeypatch):
+    """No database value contains the marker here, so only rendering can find it."""
+    original = release._get
+
+    async def with_template_placeholder(app, path):
+        status, body = await original(app, path)
+        return status, body + ("[PLACEHOLDER]" if path == "/about" else "")
+
+    monkeypatch.setattr(release, "_get", with_template_placeholder)
+    assert check_release(settings) == ["page /about shows [PLACEHOLDER]"]
+
+
+def test_pages_are_rendered_as_production_would(ready_db, settings):
+    """The development settings would print empty-section placeholders; the check must not see those."""
+    assert settings.app_env == "development"
+    assert not any("[PLACEHOLDER]" in problem for problem in check_release(settings))
+
+
+def test_committed_seed_content_is_not_releasable(db, settings):
+    run_seed(db, load_seed_file(DEFAULT_SEED_FILE))
+    problems = check_release(settings)
+    assert "page /privacy shows [PLACEHOLDER]" in problems and "page / shows [PLACEHOLDER]" in problems
+
+
+def test_cli_exit_code(db, test_database_url, monkeypatch, capsys):
+    monkeypatch.setenv("DATABASE_URL", test_database_url)
+    get_settings.cache_clear()
+    try:
+        assert release.main() == 1
+        assert "Not ready for release" in capsys.readouterr().out
+        with Session(db) as s, s.begin():
+            s.add_all(models.ContentSlot(key=key, value=value) for key, value in READY.items())
+            s.add(models.Project(slug="demo", title="Demo", summary="A summary"))
+        assert release.main() == 0
+    finally:
+        get_settings.cache_clear()
+
+
+def test_cli_reports_an_unreadable_database_without_details(empty_db, test_database_url, monkeypatch, capsys):
+    monkeypatch.setenv("DATABASE_URL", test_database_url)
+    get_settings.cache_clear()
+    try:
+        assert release.main() == 1
+        assert "cannot be read" in capsys.readouterr().err
+    finally:
+        get_settings.cache_clear()

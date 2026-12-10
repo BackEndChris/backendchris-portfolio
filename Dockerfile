@@ -20,7 +20,8 @@ RUN python scripts/tailwind.py
 FROM ${PYTHON_IMAGE} AS runtime
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
 COPY --from=builder /opt/venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+# Production is the default, so a deployment cannot forget it; compose.dev.yml overrides it.
+ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 APP_ENV=production
 WORKDIR /srv/app
 COPY app ./app
 COPY alembic.ini ./

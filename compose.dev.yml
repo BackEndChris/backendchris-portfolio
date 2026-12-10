@@ -5,6 +5,8 @@ services:
   app:
     build: .
     env_file: .env
+    environment:
+      APP_ENV: development # the image itself defaults to production
     # Source is bind-mounted and auto-reloaded. No proxy flags locally: there is no Caddy here.
     command: ["uvicorn", "--factory", "app.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     volumes:

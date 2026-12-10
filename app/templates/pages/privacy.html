@@ -1,0 +1,62 @@
+{# Describes what the code does. Update it whenever the site starts processing data differently.
+   Facts about the owner and the production setup are content slots. #}
+{% extends "base.html" %}
+{% block content %}
+{% macro fact(key, what) %}{{ slots.get(key) or "[PLACEHOLDER] " ~ what }}{% endmacro %}
+<h1 class="mb-10">Privacy</h1>
+
+<section class="section-row">
+  <h2>Responsible</h2>
+  <div class="section-body">
+    <p>The controller responsible for data processing on this website is:</p>
+    <p class="mt-4 whitespace-pre-line">{{ fact("legal_controller_name", "name of the controller") }}
+{{ fact("legal_controller_address", "postal address") }}
+{{ fact("legal_contact_email", "contact email for privacy requests") }}</p>
+  </div>
+</section>
+
+<section class="section-row">
+  <h2>No tracking</h2>
+  <div class="section-body">
+    <p>It sets no cookies and uses no analytics, tracking or advertising. It loads no fonts, scripts or other files from third parties. It has no accounts and no forms.</p>
+  </div>
+</section>
+
+<section class="section-row">
+  <h2>Server logs</h2>
+  <div class="section-body">
+    <p>When you open a page, the server necessarily processes your IP address in order to send it to you, and records it in a log together with the time, the address requested and the result of the request.</p>
+    <p class="mt-4">The purpose is to deliver the website, find faults and protect it against misuse. The legal basis is the legitimate interest in running a secure website (Art. 6(1)(f) GDPR).</p>
+    <p class="mt-4">Hosting: {{ fact("privacy_hosting", "hosting provider, server location and any other service that handles requests") }}</p>
+    <p class="mt-4">Logs are kept for: {{ fact("privacy_log_retention", "how long logs are kept") }}</p>
+  </div>
+</section>
+
+<section class="section-row">
+  <h2>Contacting me</h2>
+  <div class="section-body">
+    <p>If you write to me, I use your address and message only to answer you and to follow up on your enquiry. The legal basis is my legitimate interest in replying (Art. 6(1)(f) GDPR), or steps towards a contract where your message concerns one (Art. 6(1)(b) GDPR).</p>
+    <p class="mt-4">Messages are kept for: {{ fact("privacy_contact_retention", "how long contact messages are kept") }}</p>
+    <p class="mt-4">Recipients: {{ fact("privacy_recipients", "who receives or processes contact messages, such as the email provider") }}</p>
+    <p class="mt-4">Providing data: {{ fact("privacy_data_requirement", "whether providing data is required, and what happens without it") }}</p>
+    <p class="mt-4">CV requests are not open yet, so this site collects no data for them.</p>
+  </div>
+</section>
+
+<section class="section-row">
+  <h2>Links to other sites</h2>
+  <div class="section-body">
+    <p>Links to services such as GitHub or LinkedIn send you to those sites only when you follow them. Their own privacy policies then apply.</p>
+  </div>
+</section>
+
+<section class="section-row">
+  <h2>Your rights</h2>
+  <div class="section-body">
+    <p>Under the GDPR you can ask for access to your personal data, and for it to be corrected, deleted or restricted, or handed to you in a portable format, where the legal conditions are met.</p>
+    <p class="mt-4">You can object to processing based on legitimate interests, on grounds relating to your particular situation (Art. 21 GDPR).</p>
+    <p class="mt-4">You can also complain to a data protection supervisory authority (Art. 77 GDPR). This site makes no automated decisions about you.</p>
+    <p class="mt-4 text-muted">Last updated: {{ fact("privacy_updated", "date of publication") }}</p>
+  </div>
+</section>
+{% endblock %}

@@ -3,7 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if meta is defined %}
+  <title>{{ meta.title }}</title>
+  <meta name="description" content="{{ meta.description }}">
+  <link rel="canonical" href="{{ meta.url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ meta.site_name }}">
+  <meta property="og:title" content="{{ meta.title }}">
+  <meta property="og:description" content="{{ meta.description }}">
+  <meta property="og:url" content="{{ meta.url }}">
+  <meta property="og:image" content="{{ meta.image }}">
+  {% if meta.image.endswith("/static/og-image.png") %}
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  {% endif %}
+  <meta property="og:image:alt" content="{{ meta.image_alt }}">
+  {% else %}
   <title>{% block title %}{% endblock %} | {{ site_name }}</title>
+  <meta name="robots" content="noindex">
+  {% endif %}
   <link rel="stylesheet" href="/assets/site.css?v={{ asset_version }}">
   <link rel="icon" href="data:,">
 </head>
@@ -39,7 +57,10 @@
         <span class="text-xl font-bold text-ink">{{ site_name }}</span>
         {% if slots is defined and slots.role %}<span aria-hidden="true">·</span><span>{{ slots.role }}</span>{% endif %}
       </p>
-      <p>© {{ current_year() }} {{ site_name }}. All rights reserved.</p>
+      <p class="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <span>© {{ current_year() }} {{ site_name }}. All rights reserved.</span>
+        <a href="/privacy" class="text-muted">Privacy</a>
+      </p>
     </div>
   </footer>
 </body>
