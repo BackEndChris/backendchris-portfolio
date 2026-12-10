@@ -1,6 +1,8 @@
-# Proposed protection for `main`
+# Protection of `main`
 
-**Status: proposal. Nothing has been changed on GitHub.** Applying it is a repository settings change and needs the owner's approval.
+**Status: applied 2026-12-10 with the owner's approval** (ruleset `protect-main`, id 29190140). Changing it needs the owner's approval. Routine merges never use the bypass; it is for emergencies and is the owner's decision.
+
+GitHub added one parameter that was not in the request: `require_extra_approval_for_unattributed_changes: true`. It was left at GitHub's default; PR #4 stayed mergeable with it. If it ever blocks a merge, the owner decides whether to turn it off.
 
 A repository ruleset. Single maintainer, so **zero** required approvals (GitHub does not let authors approve their own pull request).
 
@@ -51,7 +53,7 @@ A repository ruleset. Single maintainer, so **zero** required approvals (GitHub 
 
 Trade-off of the bypass: tools signed in with the owner's account can use it too. `CLAUDE.md` already forbids `--admin` merges. For no escape hatch, use `"bypass_actors": []`; the owner can then disable the ruleset during an outage.
 
-Apply, after approval (with the JSON saved as `ruleset.json`):
+To recreate it (with the JSON saved as `ruleset.json`):
 
 ```
 gh api repos/BackEndChris/backendchris-portfolio/rulesets --method POST --input ruleset.json
