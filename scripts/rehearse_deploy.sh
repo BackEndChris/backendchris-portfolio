@@ -262,7 +262,7 @@ said "restored: $NEWER is serving again"
 pass "rollback to a broken image: the running release is restored"
 
 echo "$CRASH" >"$work/state/current" # pretend the release to restore is itself broken
-expect 2 "$UNREADY"
+expect 2 --rollback "$UNREADY"
 said "RESTORE FAILED"
 echo "$NEWER" >"$work/state/current"
 expect 0 --rollback "$NEWER"
