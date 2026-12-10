@@ -10,6 +10,7 @@ digests from the release's sha256sums.txt.
 import hashlib
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -54,7 +55,8 @@ def ensure_binary() -> Path:
         url = f"https://github.com/tailwindlabs/tailwindcss/releases/download/{VERSION}/{name}"
         print(f"Downloading {url}")
         partial = target.with_suffix(target.suffix + ".part")
-        urllib.request.urlretrieve(url, partial)
+        with urllib.request.urlopen(url, timeout=60) as response, partial.open("wb") as out:
+            shutil.copyfileobj(response, out)
         verify(partial, SHA256[name])
         os.replace(partial, target)
     verify(target, SHA256[name])

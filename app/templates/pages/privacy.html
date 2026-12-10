@@ -36,6 +36,9 @@
   <h2>Contacting me</h2>
   <div class="section-body">
     <p>If you write to me, I use your address and message only to answer you and to follow up on your enquiry. The legal basis is my legitimate interest in replying (Art. 6(1)(f) GDPR), or steps towards a contract where your message concerns one (Art. 6(1)(b) GDPR).</p>
+    <p class="mt-4">Messages are kept for: {{ fact("privacy_contact_retention", "how long contact messages are kept") }}</p>
+    <p class="mt-4">Recipients: {{ fact("privacy_recipients", "who receives or processes contact messages, such as the email provider") }}</p>
+    <p class="mt-4">Providing data: {{ fact("privacy_data_requirement", "whether providing data is required, and what happens without it") }}</p>
     <p class="mt-4">CV requests are not open yet, so this site collects no data for them.</p>
   </div>
 </section>

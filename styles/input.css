@@ -62,6 +62,49 @@
   }
 }
 
+/* Project cards, any number of them. Written by row and column position: utilities such as divide-x
+   only look right while everything fits in one row. */
+.project-grid {
+  display: grid;
+}
+.project-grid > article {
+  padding-block: 2rem;
+}
+.project-grid > article + article {
+  border-top: 1px solid var(--color-rule);
+}
+.project-grid > article:first-child {
+  padding-top: 0;
+}
+.project-grid > article:last-child {
+  padding-bottom: 0;
+}
+@media (width >= 64rem) {
+  .project-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .project-grid > article {
+    border-left: 1px solid var(--color-rule);
+    padding: 0 2.75rem;
+  }
+  .project-grid > article + article {
+    border-top: 0;
+  }
+  .project-grid > article:nth-child(3n + 1) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .project-grid > article:nth-child(3n) {
+    padding-right: 0;
+  }
+  /* Second and later rows: a rule above, with space on both sides of it. */
+  .project-grid > article:nth-child(n + 4) {
+    margin-top: 2.5rem;
+    border-top: 1px solid var(--color-rule);
+    padding-top: 2.5rem;
+  }
+}
+
 /* Unlayered so it wins over the paragraph spacing utility: text lines up with the row heading. */
 .section-body > :first-child,
 .section-body > article > :first-child {

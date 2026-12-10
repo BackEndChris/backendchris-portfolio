@@ -1,6 +1,7 @@
 from datetime import date
 
 import pytest
+import yaml
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -8,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.config import get_settings
-from app.seed import DEFAULT_SEED_FILE, SeedFile, find_placeholders, load_seed_file, main, run_seed
+from app.release import find_placeholders
+from app.seed import DEFAULT_SEED_FILE, SeedFile, load_seed_file, main, run_seed
 
 
 def seed_data(**overrides) -> SeedFile:
@@ -168,7 +170,68 @@ def test_cli_replace_requires_confirmation(cli_database, capsys):
     assert snapshot(cli_database) != before
 
 
-def test_cli_check_placeholders_exit_code(cli_database):
-    assert main(["check-placeholders"]) == 0
-    main(["apply"])
-    assert main(["check-placeholders"]) == 1
+def test_replace_writes_only_the_fields_the_file_states(db):
+    run_seed(db, seed_data())
+    with Session(db) as s, s.begin():
+        project = one(s, models.Project)
+        project.docs_url, project.image, project.stack = "https://docs.example", "/static/a.png", "Python"
+        one(s, models.Experience).description = "Written in the admin panel"
+        one(s, models.Experience).end_date = date(2021, 1, 1)
+        one(s, models.Skill).sort_order = 7
+        project.summary = "Edited summary"
+    run_seed(db, seed_data(), replace=True)
+    with Session(db) as s:
+        project = one(s, models.Project)
+        assert project.summary == "Seed summary"  # stated in the file
+        assert (project.docs_url, project.image, project.stack) == (
+            "https://docs.example",
+            "/static/a.png",
+            "Python",
+        )
+        job = one(s, models.Experience)
+        assert (job.description, job.end_date) == ("Written in the admin panel", date(2021, 1, 1))
+        assert one(s, models.Skill).sort_order == 7
+
+
+def test_replace_applies_an_explicitly_empty_value(db):
+    run_seed(db, seed_data())
+    with Session(db) as s, s.begin():
+        one(s, models.Project).external_url = "https://old.example"
+    seed = seed_data(projects=[{"slug": "demo", "title": "Demo", "summary": "S", "external_url": None}])
+    run_seed(db, seed, replace=True)
+    with Session(db) as s:
+        assert one(s, models.Project).external_url is None
+
+
+def test_replace_only_changes_the_selected_item(db):
+    run_seed(db, seed_data())
+    with Session(db) as s, s.begin():
+        one(s, models.ContentSlot).value = "Edited headline"
+        one(s, models.Project).summary = "Edited summary"
+    result = run_seed(db, seed_data(), replace=True, only={"project:demo"})
+    assert result.replaced == ["project:demo"] and not result.inserted
+    with Session(db) as s:
+        assert one(s, models.ContentSlot).value == "Edited headline"
+        assert one(s, models.Project).summary == "Seed summary"
+
+
+def test_unknown_only_item_changes_nothing(cli_database, capsys):
+    before = snapshot(cli_database)
+    assert main(["replace", "--yes", "--only", "project:nope"]) == 2
+    assert snapshot(cli_database) == before
+    assert "project:nope" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "yaml_text",
+    [
+        "content_slots:\n  headline: first\n  headline: second\n",
+        "projects: []\nprojects: []\n",
+        "projects:\n  - {slug: a, title: T, summary: S, title: U}\n",
+    ],
+)
+def test_duplicate_yaml_keys_are_rejected(tmp_path, yaml_text):
+    path = tmp_path / "seed.yaml"
+    path.write_text(yaml_text, encoding="utf-8")
+    with pytest.raises(yaml.YAMLError, match="duplicate key"):
+        load_seed_file(path)

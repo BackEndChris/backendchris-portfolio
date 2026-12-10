@@ -11,7 +11,7 @@ if config.config_file_name is not None and config.attributes.get("configure_logg
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # Tests pass their (guarded) test database URL explicitly; normal use reads DATABASE_URL.
-url = config.attributes.get("database_url") or get_settings().database_url
+url = config.attributes.get("database_url") or get_settings().database_url.get_secret_value()
 
 if context.is_offline_mode():
     context.configure(url=url, target_metadata=Base.metadata, literal_binds=True)

@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import create_engine, text
@@ -19,7 +22,7 @@ def test_settings_read_environment(monkeypatch):
     monkeypatch.setenv("SITE_URL", "https://example.com/")
     s = Settings(_env_file=None)
     assert s.site_url == "https://example.com"
-    assert s.database_url == "postgresql+psycopg://u:p@h/db"
+    assert s.database_url.get_secret_value() == "postgresql+psycopg://u:p@h/db"
     assert s.app_env == "production"
     assert s.db_connect_timeout_seconds == 2
 
@@ -83,4 +86,35 @@ def test_production_requires_an_https_site_url(monkeypatch, site_url):
 @pytest.mark.parametrize("site_url", ["example.com", "https://example.com/path", "https://a b.com"])
 def test_site_url_must_be_an_origin(site_url):
     with pytest.raises(ValidationError, match="SITE_URL"):
-        Settings(_env_file=None, database_url="x", site_url=site_url)
+        Settings(database_url="postgresql+psycopg://u:p@h/db", site_url=site_url)
+
+
+SECRET = "S3cret-Pw"
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"app_env": "production", "database_url": f"postgresql+psycopg://app:{SECRET}@db/p"},
+        {"app_env": "nonsense", "database_url": f"postgresql+psycopg://app:{SECRET}@db/p"},
+        {"database_url": f"postgresql+psycopg://app:{SECRET}@db:port/p"},
+        {"database_url": f"not a url {SECRET}"},
+        {"database_url": f"postgresql+psycopg://app:x@{SECRET}@db/p"},  # unescaped "@" in the password
+    ],
+)
+def test_configuration_errors_never_show_the_database_password(settings):
+    with pytest.raises(ValidationError) as error:
+        Settings(**settings)
+    assert SECRET not in str(error.value) and SECRET not in repr(error.value)
+
+
+def test_database_password_is_not_shown_when_settings_are_printed():
+    s = Settings(database_url=f"postgresql+psycopg://app:{SECRET}@db/p")
+    assert SECRET not in repr(s) and SECRET not in str(s.model_dump())
+
+
+def test_the_shipped_image_defaults_to_production_and_development_overrides_it():
+    root = Path(__file__).resolve().parent.parent
+    runtime = (root / "Dockerfile").read_text().split("AS runtime")[1]
+    assert re.search(r"^ENV .*APP_ENV=production", runtime, re.MULTILINE)
+    assert "APP_ENV: development" in (root / "compose.dev.yml").read_text()

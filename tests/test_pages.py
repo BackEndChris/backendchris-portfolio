@@ -3,14 +3,14 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from sqlalchemy.orm import Session
 
 from app import models
 from app.config import Settings
 from app.main import create_app
 from app.seed import DEFAULT_SEED_FILE, load_seed_file, run_seed
-from app.web import is_email, is_web_url, items_list, paragraphs
+from app.web import APP_DIR, is_email, is_web_url, items_list, paragraphs
 
 PAGES = ["/", "/about", "/projects", "/projects/pokemon", "/projects/routewise", "/contact", "/privacy"]
 
@@ -174,6 +174,101 @@ def test_home_hero_and_project_columns(site):
     assert "httpx<span" in text and "Read the case study" not in text
     assert re.search(r"<h1[^>]*>\[PLACEHOLDER\] Your headline", text)
     assert "BackEndChris — Backend developer</figcaption>" in text
+
+
+def production_client(test_database_url):
+    settings = Settings(
+        database_url=test_database_url, app_env="production", site_url="https://portfolio.example"
+    )
+    return TestClient(create_app(settings))
+
+
+def test_production_hides_empty_sections_and_the_missing_photo(site, test_database_url):
+    _, engine = site
+    with production_client(test_database_url) as client:
+        about = client.get("/about").text
+        assert "<h2>Experience</h2>" not in about and "<h2>Education</h2>" not in about
+        assert "<h2>Biography</h2>" in about and "<h2>Skills</h2>" in about
+        home = client.get("/").text
+        assert "<figure" not in home and "md:grid-cols-[38%" not in home and "View my projects" in home
+        with Session(engine) as s, s.begin():
+            s.add(models.Experience(title="Role", org="Company", start_date="2020-01-01"))
+            s.add(models.ContentSlot(key="photo", value="/static/photo.jpg"))
+        assert "<h2>Experience</h2>" in client.get("/about").text
+        assert '<img src="/static/photo.jpg"' in client.get("/").text
+
+
+def test_default_descriptions_only_promise_what_exists(site):
+    client, engine = site
+
+    def description(path):
+        return re.search(r'<meta name="description" content="([^"]*)">', client.get(path).text).group(1)
+
+    assert description("/about") == "About BackEndChris, Backend developer: skills."
+    with Session(engine) as s, s.begin():
+        s.execute(delete(models.Skill))
+        s.execute(delete(models.Project))
+    assert description("/about") == "About BackEndChris, Backend developer."
+    assert description("/") == "BackEndChris, Backend developer."
+    assert description("/projects") == "Projects by BackEndChris."
+
+
+def test_titles_have_no_dangling_separator_without_a_role(site):
+    client, engine = site
+    with Session(engine) as s, s.begin():
+        s.delete(s.get(models.ContentSlot, "role"))
+    assert "<title>BackEndChris</title>" in client.get("/").text
+
+
+def test_braces_in_content_are_shown_literally(site):
+    client, engine = site
+    change(engine, models.Project, models.Project.slug == "pokemon", title="A {name} {x", summary="{role}")
+    text = client.get("/projects/pokemon").text
+    assert "<title>A {name} {x | BackEndChris</title>" in text and 'content="{role}"' in text
+
+
+@pytest.mark.parametrize("path", PAGES + ["/robots.txt", "/sitemap.xml"])
+def test_head_is_answered_like_get(site, path):
+    client, _ = site
+    assert client.head(path).status_code == client.get(path).status_code == 200
+
+
+def test_trailing_slash_redirects_permanently_and_relatively(site):
+    client, _ = site
+    response = client.get("/projects/pokemon/?a=1", headers={"host": "evil.example"}, follow_redirects=False)
+    assert response.status_code == 308
+    assert response.headers["location"] == "/projects/pokemon?a=1"
+
+
+@pytest.mark.parametrize("path", ["//evil.example/", "/%5Cevil.example/", "/%2F%2Fevil.example/"])
+def test_trailing_slash_redirect_cannot_leave_the_site(site, path):
+    client, _ = site
+    response = client.get("http://testserver" + path, follow_redirects=False)
+    assert response.status_code == 308
+    location = response.headers["location"]
+    assert location.startswith("/") and not location.startswith(("//", "/\\"))
+
+
+@pytest.mark.parametrize("path", ["/static/", "/assets/", "/nope/"])
+def test_trailing_slash_on_an_unknown_address_ends_in_a_404_without_a_loop(site, path):
+    client, _ = site
+    assert client.get(path).status_code == 404
+
+
+def test_demo_address_is_reserved_and_case_study_keeps_its_address(site):
+    client, _ = site
+    assert client.get("/projects/pokemon").status_code == 200
+    assert client.get("/projects/pokemon/demo").status_code == 404
+
+
+def test_project_grid_uses_position_rules_for_any_number_of_projects(site):
+    """A guard only: the layout itself is checked in a browser (docs/reviews), not here."""
+    client, _ = site
+    for path in ["/", "/projects"]:
+        text = client.get(path).text
+        assert 'class="project-grid"' in text and "lg:divide-x" not in text
+    css = (APP_DIR.parent / "styles" / "input.css").read_text(encoding="utf-8")
+    assert "nth-child(3n + 1)" in css and "nth-child(n + 4)" in css
 
 
 def test_photo_slot_replaces_the_placeholder_and_removal_restores_it(site):

@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from app import models
 from app.config import Settings
 from app.main import create_app
-from app.seed import DEFAULT_SEED_FILE, find_placeholders, load_seed_file, run_seed
+from app.release import find_placeholders
+from app.seed import DEFAULT_SEED_FILE, load_seed_file, run_seed
 from app.web import APP_DIR
 
 ORIGIN = "https://portfolio.example"
@@ -117,3 +118,21 @@ def test_privacy_page_marks_unconfirmed_facts_and_is_linked_everywhere(site):
     assert "Confirmed name" in client.get("/privacy").text
     for path in PATHS + ["/nope"]:
         assert 'href="/privacy"' in client.get(path).text
+
+
+@pytest.mark.parametrize("slug", ["a-b", "a_b", "a" * 64])
+def test_project_overrides_work_for_every_valid_slug(site, slug):
+    client, engine = site
+    with Session(engine) as s, s.begin():
+        s.add(models.Project(slug=slug, title="T", summary="S", problem="P"))
+    add_slot(engine, f"seo_project_{slug}_description", f"Override for {slug}")
+    assert tags(client.get(f"/projects/{slug}").text)["description"] == f"Override for {slug}"
+
+
+def test_similar_slugs_do_not_share_an_override(site):
+    client, engine = site
+    with Session(engine) as s, s.begin():
+        for slug in ("a-b", "a_b"):
+            s.add(models.Project(slug=slug, title=slug, summary=f"Summary {slug}", problem="P"))
+    add_slot(engine, "seo_project_a_b_description", "Only for a_b")
+    assert tags(client.get("/projects/a-b").text)["description"] == "Summary a-b"

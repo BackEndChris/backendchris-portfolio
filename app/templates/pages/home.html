@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% from "macros.html" import prose, project_columns %}
 {% block main %}
-<section class="page grid items-center gap-10 py-10 md:grid-cols-[38%_minmax(0,1fr)] md:gap-6 lg:items-start lg:py-12">
+{% set has_photo = slots.photo and slots.photo.startswith("/static/") %}
+{% set show_figure = has_photo or show_placeholders %}
+<section class="page grid items-center gap-10 py-10 lg:py-12{% if show_figure %} md:grid-cols-[38%_minmax(0,1fr)] md:gap-6 lg:items-start{% endif %}">
+  {% if show_figure %}
   <figure class="mx-auto w-full max-w-[21.75rem] lg:mt-[0.9375rem]">
-    {% if slots.photo and slots.photo.startswith("/static/") %}
+    {% if has_photo %}
     <img src="{{ slots.photo }}" alt="Portrait of {{ site_name }}" width="348" height="348" class="aspect-square w-full rounded-xl object-cover">
     {% else %}
     <div class="flex aspect-square w-full items-center justify-center rounded-xl border border-rule bg-surface text-muted">[PLACEHOLDER]</div>
     {% endif %}
     <figcaption class="mt-4 text-center text-base text-muted lg:text-lg break-words">{{ site_name }}{% if slots.role %} — {{ slots.role }}{% endif %}</figcaption>
   </figure>
+  {% endif %}
   <div class="min-w-0">
     {% if slots.role %}<p class="text-[0.9375rem] font-bold tracking-[0.18em] text-accent uppercase break-words">{{ slots.role }}</p>{% endif %}
     <h1 class="mt-4 max-w-[45rem] text-[1.875rem] break-words sm:text-4xl lg:text-[2.875rem] lg:leading-[1.1]">{{ slots.headline or site_name }}</h1>

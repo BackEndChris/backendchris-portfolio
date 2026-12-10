@@ -58,7 +58,8 @@ class ContentSlot(Timestamped, Base):
     __tablename__ = "content_slot"
     __table_args__ = (_key_format("key"), _not_blank("value"))
 
-    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    # Long enough for a per-project override such as seo_project_<slug>_description.
+    key: Mapped[str] = mapped_column(String(128), primary_key=True)
     value: Mapped[str] = mapped_column(Text)
 
 
@@ -128,7 +129,10 @@ class Project(Timestamped, Base):
         _https_or_null("github_url"),
         _https_or_null("docs_url"),
         _https_or_null("external_url"),
-        CheckConstraint("demo_path IS NULL OR demo_path ~ '^/projects/[a-z0-9-]+$'", name="demo_path_local"),
+        # /projects/<slug> is the case study; the interactive demo lives one level below it.
+        CheckConstraint(
+            "demo_path IS NULL OR demo_path ~ '^/projects/[a-z0-9-]+/demo$'", name="demo_path_local"
+        ),
         _sort_order(),
     )
 
@@ -166,5 +170,5 @@ class SeedRecord(Base):
     __tablename__ = "seed_record"
 
     entity: Mapped[str] = mapped_column(String(32), primary_key=True)
-    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    key: Mapped[str] = mapped_column(String(128), primary_key=True)
     seeded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

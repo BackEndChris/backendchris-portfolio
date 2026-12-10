@@ -1,5 +1,6 @@
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Annotated
 from xml.sax.saxutils import escape
 
@@ -23,83 +24,140 @@ def get_session(request: Request) -> Iterator[Session]:
 Db = Annotated[Session, Depends(get_session)]
 
 
+def get_route(path: str):
+    """A page that also answers HEAD, which monitors and link checkers use."""
+    return router.api_route(path, methods=["GET", "HEAD"])
+
+
+@dataclass(frozen=True)
+class _Site:
+    """The content every page needs, and the name and role used to build default titles."""
+
+    slots: dict[str, str]
+
+    @property
+    def name(self) -> str:
+        return self.slots.get("name", "").strip() or SITE_NAME
+
+    @property
+    def role(self) -> str:
+        return self.slots.get("role", "").strip()
+
+    @property
+    def name_and_role(self) -> str:
+        return f"{self.name}, {self.role}" if self.role else self.name
+
+
+def _site(db: Session) -> _Site:
+    return _Site(content.get_slots(db))
+
+
 def _page(
-    request: Request, db: Session, template: str, *, page: str, title: str, description: str, **context
+    request: Request, site: _Site, template: str, *, page: str, title: str, description: str, **context
 ) -> HTMLResponse:
-    """`title` and `description` are the defaults; "{name}" and "{role}" are filled from the content."""
-    slots = content.get_slots(db)
-    name = slots.get("name", SITE_NAME)
-    role = slots.get("role", "")
-    words = {"name": name, "role": role, "role_suffix": f", {role}" if role else ""}
+    """`title` and `description` are the defaults; content slots can override them."""
     meta = build_meta(
-        slots,
+        site.slots,
         site_url=request.app.state.settings.site_url,
         path=request.url.path,
         page=page,
-        title=title.format(**words),
-        description=description.format(**words),
+        title=title,
+        description=description,
+        name=site.name,
+        role=site.role,
     )
-    return render(request, template, {"slots": slots, "site_name": name, "meta": meta, **context})
-
-
-def _literal(text: str) -> str:
-    return text.replace("{", "{{").replace("}", "}}")
+    return render(
+        request,
+        template,
+        {
+            "slots": site.slots,
+            "site_name": site.name,
+            "meta": meta,
+            # Production hides empty sections; elsewhere they are marked so the gap is visible.
+            "show_placeholders": request.app.state.settings.app_env != "production",
+            **context,
+        },
+    )
 
 
 def _case_studies(projects) -> set[str]:
     return {p.slug for p in projects if content.has_case_study(p)}
 
 
-@router.get("/")
+def public_paths(projects) -> list[str]:
+    """Every page a visitor can reach, as listed in the sitemap and checked before a release."""
+    paths = ["/", "/about", "/projects", "/contact", "/privacy"]
+    return paths + [f"/projects/{p.slug}" for p in projects if content.has_case_study(p)]
+
+
+@get_route("/")
 def home(request: Request, db: Db):
+    site = _site(db)
     items = content.get_projects(db)
+    case_studies = _case_studies(items)
+    offers = "projects and engineering case studies" if case_studies else "projects" if items else ""
     return _page(
         request,
-        db,
+        site,
         "pages/home.html",
         page="home",
-        title="{name} | {role}",
-        description="{name}{role_suffix}: projects and engineering case studies.",
+        title=" | ".join(part for part in (site.name, site.role) if part),
+        description=f"{site.name_and_role}: {offers}." if offers else f"{site.name_and_role}.",
         projects=items,
-        case_studies=_case_studies(items),
+        case_studies=case_studies,
     )
 
 
-@router.get("/about")
+@get_route("/about")
 def about(request: Request, db: Db):
+    site = _site(db)
+    skill_groups = content.get_skill_groups(db)
+    experience = content.get_experience(db)
+    education = content.get_education(db)
+    parts = [
+        label
+        for label, items in (("skills", skill_groups), ("experience", experience), ("education", education))
+        if items
+    ]
+    listed = ", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else "".join(parts)
     return _page(
         request,
-        db,
+        site,
         "pages/about.html",
         page="about",
-        title="About | {name}",
-        description="About {name}{role_suffix}: skills, experience and education.",
-        skill_groups=content.get_skill_groups(db),
-        experience=content.get_experience(db),
-        education=content.get_education(db),
+        title=f"About | {site.name}",
+        description=f"About {site.name_and_role}: {listed}." if listed else f"About {site.name_and_role}.",
+        skill_groups=skill_groups,
+        experience=experience,
+        education=education,
     )
 
 
-@router.get("/projects")
+@get_route("/projects")
 def projects(request: Request, db: Db):
+    site = _site(db)
     items = content.get_projects(db)
+    case_studies = _case_studies(items)
     return _page(
         request,
-        db,
+        site,
         "pages/projects.html",
         page="projects",
-        title="Projects | {name}",
-        description="Projects by {name}, with engineering case studies.",
+        title=f"Projects | {site.name}",
+        description=f"Projects by {site.name}"
+        + (", with engineering case studies." if case_studies else "."),
         projects=items,
-        case_studies=_case_studies(items),
+        case_studies=case_studies,
     )
 
 
-@router.get("/projects/{slug}")
+@get_route("/projects/{slug}")
 def project(request: Request, db: Db, slug: str):
+    # /projects/<slug>/demo is reserved for the interactive demos of a later phase.
     item = content.get_project(db, slug) if re.fullmatch(KEY_PATTERN, slug) else None
     if item is None or not content.has_case_study(item):
         raise HTTPException(status_code=404)
+    site = _site(db)
     sections = [
         (label, getattr(item, field))
         for field, label in content.CASE_STUDY_SECTIONS
@@ -107,51 +165,52 @@ def project(request: Request, db: Db, slug: str):
     ]
     return _page(
         request,
-        db,
+        site,
         "pages/project.html",
         page=f"project_{item.slug}",
-        title=_literal(item.title) + " | {name}",
-        description=_literal(item.summary),
+        title=f"{item.title} | {site.name}",
+        description=item.summary,
         project=item,
         sections=sections,
     )
 
 
-@router.get("/contact")
+@get_route("/contact")
 def contact(request: Request, db: Db):
+    site = _site(db)
     return _page(
         request,
-        db,
+        site,
         "pages/contact.html",
         page="contact",
-        title="Contact | {name}",
-        description="How to contact {name}{role_suffix}.",
+        title=f"Contact | {site.name}",
+        description=f"How to contact {site.name_and_role}.",
     )
 
 
-@router.get("/privacy")
+@get_route("/privacy")
 def privacy(request: Request, db: Db):
+    site = _site(db)
     return _page(
         request,
-        db,
+        site,
         "pages/privacy.html",
         page="privacy",
-        title="Privacy | {name}",
+        title=f"Privacy | {site.name}",
         description="What personal data this site processes, and your rights.",
     )
 
 
-@router.get("/robots.txt")
+@get_route("/robots.txt")
 def robots(request: Request):
     site_url = request.app.state.settings.site_url
     return PlainTextResponse(f"User-agent: *\nAllow: /\n\nSitemap: {site_url}/sitemap.xml\n")
 
 
-@router.get("/sitemap.xml")
+@get_route("/sitemap.xml")
 def sitemap(request: Request, db: Db):
     site_url = request.app.state.settings.site_url
-    paths = ["/", "/about", "/projects", "/contact", "/privacy"]
-    paths += [f"/projects/{p.slug}" for p in content.get_projects(db) if content.has_case_study(p)]
+    paths = public_paths(content.get_projects(db))
     urls = "".join(f"  <url><loc>{escape(site_url + path)}</loc></url>\n" for path in paths)
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'

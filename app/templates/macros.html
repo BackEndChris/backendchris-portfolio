@@ -8,13 +8,14 @@
 <p class="text-sm text-muted">{{ item.start_date | month_year }} – {{ item.end_date | month_year if item.end_date else "present" }}</p>
 {% endmacro %}
 
-{# Three columns with thin separators on wide screens; stacked with rules on tablet and phone.
+{# Rows of three with thin separators on wide screens (.project-grid in styles/input.css); stacked with
+   rules on tablet and phone.
    compact (home page): the title is the only link, as in the design reference. #}
 {% macro project_columns(projects, case_studies, level, compact=false) %}
-<div class="grid divide-y divide-rule lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+<div class="project-grid">
   {% for project in projects %}
   {% set target = "/projects/" ~ project.slug if project.slug in case_studies else (project.external_url if project.external_url is web_url else "") %}
-  <article id="{{ project.slug }}" class="flex min-w-0 flex-col py-8 first:pt-0 last:pb-0 lg:px-11 lg:py-0 lg:first:pl-0 lg:last:pr-0">
+  <article id="{{ project.slug }}" class="flex min-w-0 flex-col">
     <h{{ level }} class="text-2xl font-bold tracking-tight break-words">
       {%- if compact and target %}<a href="{{ target }}" class="text-ink no-underline hover:underline">{{ project.title }} <span aria-hidden="true" class="text-accent">→</span></a>
       {%- else %}{{ project.title }}{% endif -%}

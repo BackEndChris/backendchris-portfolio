@@ -85,9 +85,22 @@ def _ensure_test_database_exists(url: str) -> None:
         admin.dispose()
 
 
+@pytest.fixture(autouse=True)
+def isolated_settings(monkeypatch):
+    """Tests see only what they set, never the developer's .env.
+
+    The session-scoped URL fixture below is created before this one runs, so it can still read
+    TEST_DATABASE_URL from .env.
+    """
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+    for name in ("APP_ENV", "SITE_URL", "DB_CONNECT_TIMEOUT_SECONDS"):
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture(scope="session")
 def test_database_url() -> str:
-    url = assert_safe_test_database(Settings(database_url="unused").test_database_url)
+    configured = Settings(database_url="postgresql+psycopg://unused@localhost/unused").test_database_url
+    url = assert_safe_test_database(configured.get_secret_value() if configured else None)
     _ensure_test_database_exists(url)
     return url
 

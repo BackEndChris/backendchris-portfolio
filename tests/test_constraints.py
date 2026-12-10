@@ -87,6 +87,14 @@ def test_constraint_is_enforced(db, constraint):
     assert error.value.orig.diag.constraint_name == constraint
 
 
+@pytest.mark.parametrize("demo_path", ["/projects/demo", "/projects/demo/demo/extra", "/demo"])
+def test_demo_path_cannot_take_the_case_study_address(db, demo_path):
+    with Session(db) as session:
+        session.add(project(demo_path=demo_path))
+        with pytest.raises(IntegrityError):
+            session.commit()
+
+
 def test_valid_rows_are_accepted(db):
     with Session(db) as session:
         session.add_all(
@@ -95,7 +103,7 @@ def test_valid_rows_are_accepted(db):
                 skill(),
                 experience(end_date=date(2020, 1, 1)),
                 education(),
-                project(github_url="https://github.com/BackEndChris", demo_path="/projects/demo"),
+                project(github_url="https://github.com/BackEndChris", demo_path="/projects/demo/demo"),
                 setting(),
             ]
         )
