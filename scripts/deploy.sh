@@ -1,0 +1,207 @@
+#!/usr/bin/env bash
+# Deploy or roll back the portfolio. Run on the server from the deploy directory; see ROLLBACK.md.
+#
+#   scripts/deploy.sh <commit-sha>           back up, migrate, switch, verify; restore the old image on failure
+#   scripts/deploy.sh <commit-sha> --init    first deployment: also creates the database volume and seeds it
+#   scripts/deploy.sh --rollback [sha]       switch to the previous (or given) image; the database is not touched
+#
+# Exit codes: 0 done. 1 failed, and what was running before still runs (or nothing did). 2 failed and the
+# site may be down: act now. 64 wrong usage.
+set -euo pipefail
+export MSYS_NO_PATHCONV=1 # Git Bash only: keep container paths as written
+
+DEPLOY_DIR="${DEPLOY_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
+cd "$DEPLOY_DIR"
+# These overrides exist for the rehearsal; on the server the defaults apply. Set them in the shell, not
+# in .env, so that this script and Compose always agree.
+export IMAGE_REPO="${IMAGE_REPO:-ghcr.io/backendchris/backendchris-portfolio}"
+export WEB_NETWORK="${WEB_NETWORK:-web}"
+export DB_VOLUME="${DB_VOLUME:-portfolio_db}"
+VERIFY_TIMEOUT="${VERIFY_TIMEOUT:-90}"
+KEEP_BACKUPS="${KEEP_BACKUPS:-5}"
+
+usage() {
+  echo "usage: deploy.sh <40-character commit sha> [--init] | deploy.sh --rollback [sha]" >&2
+  exit 64
+}
+log() { echo "$(date -u +%FT%TZ) $*" | tee -a state/history.log; }
+die() { log "ABORTED: $*" >&2; exit 1; }
+compose() { docker compose --env-file .env "$@"; }
+is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
+recorded() { cat "state/$1" 2>/dev/null || true; }
+record() { echo "$2" >"state/$1.tmp" && mv "state/$1.tmp" "state/$1"; }
+
+mode=deploy
+init=false
+target=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --init) init=true ;;
+    --rollback) mode=rollback ;;
+    -*) usage ;;
+    *) [ -z "$target" ] || usage; target="$1" ;;
+  esac
+  shift
+done
+[ "$mode" = deploy ] || [ "$init" = false ] || usage
+
+mkdir -p state backups
+current="$(recorded current)"
+if [ "$mode" = rollback ] && [ -z "$target" ]; then
+  target="$(recorded previous)"
+  [ -n "$target" ] || die "no previous release is recorded; give the commit sha"
+fi
+[ -n "$target" ] || usage
+is_sha "$target" || die "'$target' is not a full commit sha; tags such as 'latest' are never deployed"
+
+mkdir state/lock 2>/dev/null || die "another deployment is running (if it crashed, remove $DEPLOY_DIR/state/lock)"
+pending="" # the image to restore if the script ends while a switch is unconfirmed
+
+# Replace the app container with the given image.
+switch_to() {
+  IMAGE_TAG="$1" compose up -d --no-deps portfolio-app
+}
+
+# The container runs the wanted image, is healthy, is ready, and its key pages answer.
+verify() {
+  local tag="$1" cid status deadline
+  cid="$(IMAGE_TAG="$tag" compose ps -aq portfolio-app)"
+  [ -n "$cid" ] || return 1
+  [ "$(docker inspect -f '{{.Config.Image}}' "$cid")" = "$IMAGE_REPO:$tag" ] || return 1
+  deadline=$((SECONDS + VERIFY_TIMEOUT))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    status="$(docker inspect -f '{{.State.Status}} {{.State.Health.Status}} {{.RestartCount}}' "$cid")"
+    case "$status" in
+      "running healthy "*) probe "$cid" && return 0 ;;
+    esac
+    [ "${status##* }" -lt 3 ] || { log "the container keeps restarting"; return 1; }
+    sleep 2
+  done
+  log "not verified within ${VERIFY_TIMEOUT}s (last state: $status)"
+  return 1
+}
+
+probe() {
+  docker exec -i "$1" python - <<'PY' 2>state/probe.err
+import re
+import urllib.request
+
+
+def get(path):
+    # Raises on any status other than success.
+    with urllib.request.urlopen("http://127.0.0.1:8000" + path, timeout=5) as response:
+        return response.read().decode("utf-8", "replace")
+
+
+for path in ("/health", "/ready", "/about", "/projects", "/contact", "/privacy", "/sitemap.xml"):
+    try:
+        get(path)
+    except Exception as error:
+        raise SystemExit(f"{path}: {error}")
+home = get("/")
+get(re.search(r'href="(/assets/site\.css\?v=[0-9a-f]+)"', home).group(1))
+PY
+}
+
+restore() {
+  log "restoring $1"
+  if switch_to "$1" && verify "$1"; then
+    log "restored: $1 is serving again"
+    return 0
+  fi
+  log "RESTORE FAILED: the site may be down. See ROLLBACK.md, 'When the restore fails'." >&2
+  return 1
+}
+
+finish() {
+  code=$?
+  trap '' INT TERM HUP # let the restore finish
+  if [ -n "$pending" ]; then
+    case "$pending" in
+      none) compose_stop && log "stopped the unverified first release" ;;
+      *) restore "$pending" || code=2 ;;
+    esac
+    [ "$code" != 0 ] || code=1
+  fi
+  rmdir state/lock 2>/dev/null || true
+  exit "$code"
+}
+compose_stop() { IMAGE_TAG="$target" compose stop portfolio-app; }
+trap finish EXIT
+trap 'exit 1' INT TERM HUP
+
+# --- checks that change nothing ----------------------------------------------------------------------
+[ -f .env ] || die ".env is missing (template: deploy/portfolio.env.example)"
+case "$(uname -s)" in
+  MINGW* | MSYS*) ;; # Windows has no such permissions
+  *) [ "$(stat -c %a .env)" = 600 ] || die ".env must have mode 600" ;;
+esac
+! grep -q "CHANGE-ME" .env || die ".env still contains CHANGE-ME placeholders"
+problem="$(IMAGE_TAG="$target" compose config -q 2>&1)" || die "configuration: $problem"
+docker network inspect "$WEB_NETWORK" >/dev/null 2>&1 ||
+  die "network '$WEB_NETWORK' does not exist; Infra's Caddy stack creates it"
+
+new_volume=false
+if ! docker volume inspect "$DB_VOLUME" >/dev/null 2>&1; then
+  [ "$init" = true ] || die "database volume '$DB_VOLUME' does not exist. Only a first deployment (--init) creates it; otherwise find out where the data went"
+  new_volume=true
+fi
+
+available() {
+  docker image inspect "$IMAGE_REPO:$1" >/dev/null 2>&1 || docker pull "$IMAGE_REPO:$1" >/dev/null 2>&1
+}
+available "$target" || die "image $IMAGE_REPO:$target is neither here nor can it be pulled"
+revision="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE_REPO:$target")"
+[ "$revision" = "$target" ] || die "image $target is labelled with a different commit ('$revision')"
+if [ -n "$current" ] && [ "$current" != "$target" ]; then
+  available "$current" ||
+    die "the running release's image $current is no longer available, so a failure could not be undone"
+fi
+
+# --- changes ------------------------------------------------------------------------------------------
+log "$mode: $target (running: ${current:-nothing})"
+[ "$new_volume" = false ] || docker volume create "$DB_VOLUME" >/dev/null
+IMAGE_TAG="$target" compose up -d --wait --wait-timeout 120 portfolio-db >/dev/null 2>&1 ||
+  die "the database did not become healthy"
+
+if [ "$mode" = deploy ]; then
+  backup="backups/$(date -u +%Y%m%dT%H%M%SZ)-before-${target:0:12}.dump"
+  (umask 077 && IMAGE_TAG="$target" compose exec -T portfolio-db pg_dump -U postgres -Fc portfolio_db >"$backup") ||
+    die "backup failed; nothing was changed"
+  log "backup written to $backup"
+  # Keep the newest few. These protect against a bad migration; the real backups are Infra's job.
+  find backups -name '*.dump' | sort -r | tail -n +"$((KEEP_BACKUPS + 1))" | while read -r old; do rm -- "$old"; done
+
+  # All migrations run in one transaction, so a failure leaves the schema as it was.
+  IMAGE_TAG="$target" compose run --rm --no-deps -T portfolio-app alembic upgrade head ||
+    die "migration failed; the schema is unchanged. (To go back to an older release use --rollback.)"
+  if [ "$init" = true ]; then
+    IMAGE_TAG="$target" compose run --rm --no-deps -T portfolio-app python -m app.seed apply ||
+      die "seeding failed"
+  fi
+fi
+
+pending="${current:-none}"
+[ "$pending" != "$target" ] || pending=none
+[ "$pending" != none ] || [ "$current" != "$target" ] || pending="" # redeploying the same release
+if switch_to "$target" && verify "$target"; then
+  pending=""
+  [ "$current" = "$target" ] || { [ -z "$current" ] || record previous "$current"; }
+  record current "$target"
+  record release.env "IMAGE_TAG=$target"
+  log "SUCCESS: $target is serving"
+  if [ "$mode" = deploy ]; then
+    report="$(IMAGE_TAG="$target" compose exec -T portfolio-app python -m app.release 2>/dev/null | tail -n 1)" || true
+    log "release content check (public launch needs it to pass): ${report:-not available}"
+  fi
+  exit 0
+fi
+
+log "FAILED: $target did not pass verification"
+cat state/probe.err >&2 2>/dev/null || true
+IMAGE_TAG="$target" compose logs --no-color --tail 30 portfolio-app >&2 || true
+if [ "$pending" = "" ]; then
+  log "this was a redeploy of the running release, so there is nothing else to restore" >&2
+  exit 2
+fi
+exit 1

@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request, Response
 from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
+from app.headers import SECURITY_HEADERS
 from app.web import render
 
 logger = logging.getLogger(__name__)
@@ -51,4 +52,5 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     def unexpected(request: Request, exc: Exception):
-        return _error_page(request, 500)
+        # Starlette sends this one from outside every middleware, so the headers are added here.
+        return _error_page(request, 500, SECURITY_HEADERS | {"Cache-Control": "no-store"})

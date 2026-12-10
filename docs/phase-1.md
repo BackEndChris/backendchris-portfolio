@@ -305,3 +305,16 @@ Findings, fixes, evidence and the follow-up review: `reviews/m1.4-remediation.md
 - CI on `main` for `8018c1a`: [run 48540971539](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48540971539), `repo-hygiene` (39 commits scanned, no leaks), `lint-and-test` (191 passed), `container-smoke` (all PASS) — success.
 - No automatic attribution in the merge commit or `main` history.
 - Open: public release blockers and future requirements above. Security and cache headers are due in M1.5.
+
+## M1.5 — Production packaging, deploy and rollback (branch `m1.5-packaging`)
+Server `backendchris-prod-01` (Hetzner CX23, Nuremberg) was acquired on 2026-12-10. Infra configures and hardens it; it is **not** assumed ready. No public launch, registry publication, DNS change or VPS deployment in this milestone.
+
+### Acceptance criteria (defined before implementation)
+1. `compose.yml` publishes no ports, joins external network `web`, keeps the database on a private network and a named volume that `down -v` cannot delete, and sets memory, CPU and process limits. The app runs non-root with a read-only filesystem and no capabilities, and connects as a database role that is not a superuser.
+2. Images are tagged and labelled with the full commit SHA, built from committed content only with base images pinned by digest. Two uncached builds of one commit contain identical files.
+3. `scripts/deploy.sh` refuses unsafe input before changing anything (bad tag, missing configuration or network, unexpected empty database, unavailable rollback image, concurrent run), backs up, migrates, switches, verifies `/ready` and key pages, and restores the previous image when verification fails or the run is interrupted.
+4. Rollback never downgrades the database. The previous release's image serves on the new schema; a test rejects migrations that remove, narrow or newly require columns.
+5. Deploy, rollback, container recreation and `down`/`up` preserve content, including edits and deletions made outside the seed. Deploys never run the seed after the first one.
+6. The app sets a Content-Security-Policy and cache headers; the split with Caddy is documented and checked against Infra's Caddy snippet.
+7. A rehearsal in disposable resources proves 3–6 including failure cases, locally and in CI.
+8. `ROLLBACK.md` and `docs/infra-handoff.md` state everything the server must provide, and what only the VPS can verify.

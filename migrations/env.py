@@ -18,7 +18,12 @@ if context.is_offline_mode():
     with context.begin_transaction():
         context.run_migrations()
 else:
-    engine = create_engine(url, poolclass=pool.NullPool)
+    # A migration waiting for a lock would stall every query queued behind it: give up instead. The deploy
+    # then fails with the schema unchanged and the old release still serving.
+    lock_timeout = config.attributes.get("lock_timeout", "10s")
+    engine = create_engine(
+        url, poolclass=pool.NullPool, connect_args={"options": f"-c lock_timeout={lock_timeout}"}
+    )
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=Base.metadata, compare_type=True)
         with context.begin_transaction():

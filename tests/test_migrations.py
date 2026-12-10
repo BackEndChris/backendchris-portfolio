@@ -1,8 +1,10 @@
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, UniqueConstraint, inspect, text
+from sqlalchemy.exc import OperationalError
 
 from app.models import Base
 from tests.conftest import alembic_config, migrate
@@ -56,3 +58,48 @@ def test_upgrading_from_0001_keeps_existing_content(empty_db, test_database_url)
     with empty_db.connect() as conn:
         assert conn.execute(text("SELECT value FROM content_slot")).scalar_one() == "Kept"
         assert conn.execute(text("SELECT summary FROM project")).scalar_one() == "Kept too"
+
+
+def _columns(engine) -> dict:
+    query = text(
+        "SELECT table_name, column_name, data_type, character_maximum_length, is_nullable, column_default "
+        "FROM information_schema.columns WHERE table_schema = current_schema()"
+    )
+    with engine.connect() as conn:
+        return {(row[0], row[1]): tuple(row[2:]) for row in conn.execute(query)}
+
+
+REVISIONS = [s.revision for s in ScriptDirectory.from_config(alembic_config("unused")).walk_revisions()]
+
+
+@pytest.mark.parametrize("revision", REVISIONS[1:])  # every revision before the newest
+def test_head_schema_still_serves_the_code_of_every_earlier_revision(empty_db, test_database_url, revision):
+    """Rollback runs an old image on the new schema and never downgrades, so migrations may only add or
+    widen. This compares columns; constraints and data changes still need review."""
+    migrate(test_database_url, revision)
+    before = _columns(empty_db)
+    migrate(test_database_url)
+    after = _columns(empty_db)
+    for column, (kind, length, nullable, _) in before.items():
+        assert column in after, f"{column} was removed or renamed"
+        new_kind, new_length, new_nullable, _ = after[column]
+        assert new_kind == kind, f"{column} changed type"
+        assert new_length is None or (length is not None and new_length >= length), f"{column} narrowed"
+        assert new_nullable == "YES" or nullable == "NO", f"{column} became required"
+    old_tables = {table for table, _ in before}
+    for column, (_, _, nullable, default) in after.items():
+        if column not in before and column[0] in old_tables:
+            assert nullable == "YES" or default is not None, f"{column}: old code cannot insert rows"
+
+
+def test_migration_gives_up_instead_of_waiting_for_a_lock(empty_db, test_database_url):
+    migrate(test_database_url, "0001")
+    config = alembic_config(test_database_url)
+    config.attributes["lock_timeout"] = "500ms"
+    with empty_db.connect() as holder:
+        holder.execute(text("LOCK TABLE content_slot IN ACCESS SHARE MODE"))
+        with pytest.raises(OperationalError, match="lock timeout"):
+            command.upgrade(config, "head")
+        holder.rollback()
+    with empty_db.connect() as conn:
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0001"
