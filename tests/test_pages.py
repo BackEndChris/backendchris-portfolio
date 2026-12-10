@@ -191,11 +191,14 @@ def test_production_hides_empty_sections_and_the_missing_photo(site, test_databa
         assert "<h2>Biography</h2>" in about and "<h2>Skills</h2>" in about
         home = client.get("/").text
         assert "<figure" not in home and "md:grid-cols-[38%" not in home and "View my projects" in home
+        assert "lg:grid-cols-2" in home  # the text takes the two columns instead
         with Session(engine) as s, s.begin():
             s.add(models.Experience(title="Role", org="Company", start_date="2020-01-01"))
             s.add(models.ContentSlot(key="photo", value="/static/photo.jpg"))
         assert "<h2>Experience</h2>" in client.get("/about").text
-        assert '<img src="/static/photo.jpg"' in client.get("/").text
+        with_photo = client.get("/").text
+        assert '<img src="/static/photo.jpg"' in with_photo
+        assert "md:grid-cols-[38%" in with_photo and "lg:grid-cols-2" not in with_photo
 
 
 def test_default_descriptions_only_promise_what_exists(site):

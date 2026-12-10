@@ -76,7 +76,9 @@ Not legal advice; the owner decides, preferably with a legal check.
 ## Future requirements (recorded, not built)
 | Requirement | Where |
 |---|---|
-| Media persistence: upload volume and serving route; photo and share image currently accept only `/static/` paths, and the release check does not test that the file exists | Admin panel (PRD phase 3) |
+| Media persistence: upload volume and serving route; photo and share image currently accept only `/static/` paths | Admin panel (PRD phase 3), media upload |
+| Photo and share-image file existence: reject or report a stored path with no file, on upload and in `python -m app.release` | Admin panel (3), media upload |
+| Automated browser layout regression tests (hero with and without photo, project grid at 1–7 projects, phone to desktop widths). Not before then: `CLAUDE.md` adds browser tests with the first interactive behaviour | Admin panel (3), the first interactive milestone |
 | Content-slot definitions: one list of keys, labels, types and which are mandatory (starts from `REQUIRED_SLOTS`) | Admin panel (3) |
 | Certification table and its management | Admin panel (3) |
 | Skill category ordering (now alphabetical) | Admin panel (3) |
@@ -290,3 +292,9 @@ Home: first and largest contentful paint 1.0 s, total blocking time 0 ms, layout
 Findings, fixes, evidence and the follow-up review: `reviews/m1.4-remediation.md`. Earlier M1.2–M1.4 smoke results ran with source mounted over the image; `scripts/smoke_image.sh` now tests the image as built.
 
 **M1.5 must also:** provide `SITE_URL` to the app and migration commands; gate deploys on `/ready`; keep `/health` as the container health check; rehearse rollback to the previous image on the migrated schema.
+
+### M1.4 — final verification (2026-12-10)
+- **No-photo hero:** in production without a photo, the text uses two columns from 1024 px. Screenshots of the photo and development-placeholder layouts at 375, 768, 1024 and 1448 px were byte-identical before and after.
+- **Assets:** `tests/test_assets.py` covers serving without a built stylesheet; `scripts/smoke_image.sh` checks the shipped CSS, its content type and version hash, and 404s.
+- **Lighthouse 13.7.0**, same conditions as the M1.4 run (mobile preset, simulated throttling, headless Chrome 158 on Windows 10, local development container): performance, accessibility, best practices and SEO **100** on all seven pages (home three times). Home: first and largest contentful paint 0.9 s, total blocking time 0 ms, layout shift 0. Additionally against the production image (not part of the original conditions): home without photo and About, 100 in all four. Placeholder content, no photo, no TLS; HTTPS measurements remain pending.
+- `uv run pytest`: 191 passed, 1 warning.

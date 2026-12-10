@@ -52,6 +52,11 @@ grep -q "RouteWise" <<<"$home" || fail "home page does not show the seeded proje
 grep -q '<link rel="canonical" href="https://smoke.example.test/">' <<<"$home" || fail "wrong canonical URL"
 css="$(grep -o '/assets/site.css?v=[0-9a-f]*' <<<"$home")" || fail "stylesheet is not versioned"
 page "$css" | grep -q "project-grid" || fail "built stylesheet is not served"
+curl -s -I "$BASE$css" | grep -qi '^content-type: text/css' || fail "stylesheet is not served as CSS"
+served="$(page "$css" | sha256sum | cut -c1-12)"
+[ "${css##*=}" = "$served" ] || fail "stylesheet version ${css##*=} does not match its content $served"
+[ "$(code /assets/missing.css)" = 404 ] || fail "a missing asset must be 404"
+[ "$(curl -sL -o /dev/null -w '%{http_code}' "$BASE/assets/")" = 404 ] || fail "/assets/ must end in 404"
 page /about | grep -q "Experience has not been added" && fail "production shows an empty-section placeholder"
 echo "PASS public pages, seeded content, https canonical, built stylesheet, no empty-section placeholders"
 
