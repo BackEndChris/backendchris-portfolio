@@ -1,6 +1,6 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0–M1.4 closed. M1.5 implemented and verified locally; awaiting remote CI and the owner's acceptance.** The VPS `backendchris-prod-01` exists but is not yet configured; nothing is deployed.
+Status: **M1.0–M1.5 closed for their locally and CI-verified scope (2026-12-10). Criteria that need the server are open.** Summary: `phase-1-handover.md`. Work moves to infrastructure next; the admin panel has not been started. The VPS `backendchris-prod-01` is acquired but not qualified for production; nothing is deployed.
 
 **No public release before the admin panel works** (owner decision 2026-12-10, `decisions/0004`).
 
@@ -352,3 +352,10 @@ Criteria 1–6 and 8 are met locally; 7 also needs the CI run.
 - Criteria 9 and 10 added and met locally; findings 9 and 10 in `reviews/m1.5-review.md`.
 - The extended rehearsal passes locally (27 cases). Without each of three earlier fixes it fails at the matching case.
 - CI result for the final head is recorded on the pull request.
+
+### M1.5 — closed (2026-12-10)
+- Accepted by the owner for its locally and CI-verified scope. Final PR head `1e0745f`: [run 48609228372](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48609228372), all three jobs success (rehearsal on Linux included).
+- PR #5 merged with owner approval through the branch protection, without an administrator bypass: merge commit `ec2f1f3`, same tree as `1e0745f`.
+- CI on `main` for `ec2f1f3`: [run 48611815786](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48611815786), `repo-hygiene` (51 commits scanned, no leaks), `lint-and-test` (218 passed), `container-smoke` (44 PASS lines, rehearsal passed) — success.
+- No automatic attribution in the merge commit or `main` history. The older merge commit `fcfcc59` carries the owner's real name as author; the owner decided not to rewrite history.
+- Open: everything under "Needs the VPS" above, and the restore limitations in `reviews/m1.5-review.md`.

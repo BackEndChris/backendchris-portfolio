@@ -1,6 +1,6 @@
 # 0005: Production packaging, deployment and rollback
 
-**Status:** proposed in M1.5, 2026-12-10
+**Status:** accepted with M1.5, 2026-12-10
 
 ## Decision
 - Images are built from `git archive` of one commit, tagged and labelled with its full SHA, with base images pinned by digest. A tag is never rebuilt.
