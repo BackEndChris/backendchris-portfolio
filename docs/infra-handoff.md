@@ -1,6 +1,6 @@
 # Integration contract with backendchris-infra
 
-Status (2026-12-10): **application side merged and verified locally and in CI (M1.5, `main` at `ec2f1f3`); the items under "Infra must provide" await confirmation by the infra conversation.** Nothing has run on the server, no image is published and DNS is untouched by this repo. `backendchris-prod-01` is acquired but not yet qualified for production. The owner relays this; this repo never edits the infra repo.
+Status (2026-12-11): **application side merged and verified locally and in CI (M1.5, `main` at `f869a9f`).** Reconciled with Infra's working model (`backendchris-infra` decision 0006 and `server/portfolio-qualify.sh`, read at `f8d4317`): `/srv/portfolio` is root-owned, `deploy` has no Docker access, and the scripts run as root through `sudo -H`. No image is published and DNS is untouched by this repo. The server is in private qualification only, with fictional data. The owner relays this; this repo never edits the infra repo.
 
 **Start here, Infra:** the checklist under "Infra must provide", then "Server acceptance run". Operating details: `../ROLLBACK.md`.
 
@@ -19,19 +19,29 @@ Status (2026-12-10): **application side merged and verified locally and in CI (M
 | Client IP | Uvicorn trusts forwarded headers from `172.30.0.2` only | Caddy stays at `.2` |
 | Secrets | Template `deploy/portfolio.env.example`; real file `/srv/portfolio/.env`, mode 600 | Copy of the template in `env-examples/`, off-server copy of the real file, DR runbook entry |
 | Image | `ghcr.io/backendchris/backendchris-portfolio:<commit sha>`; **not published** (needs owner approval) | Until published: build on the server (below) |
-| Deploy and rollback | `scripts/deploy.sh`, `ROLLBACK.md` | Directory, user and Docker access |
+| Deploy and rollback | `scripts/deploy.sh`, `ROLLBACK.md` | Root-owned directory; scripts run as root with `sudo -H` |
 | Data | Volume `portfolio_db`, database `portfolio_db` | Nightly backup off the server; restore test |
 | Health | `/health` (process; container health check), `/ready` (database and schema; deploy gate) | Uptime check on `/ready` once public |
 
 ## Infra must provide
 1. Docker Engine with the Compose plugin (v2.20 or newer), `git`, `bash`.
 2. The `web` network (Infra's `caddy/compose.yml` creates it).
-3. `/srv/portfolio`, owned by the deploy user: a clone of this public repository, kept at the newest release. The deploy user needs Docker access (root-equivalent, see Infra's `server/SETUP.md` step 7). Clone with the default `umask 022`: the database container's own user must be able to read `deploy/db-init.sh`.
+3. `/srv/portfolio`, owned by root together with its `.env`, `state/` and `backups/`, and not writable by anyone else: a clone of this public repository, kept at the newest release with `sudo -H git -C /srv/portfolio ...`. The `deploy` account has no Docker access. Use `umask 022` for the clone: the database container's own user must be able to read `deploy/db-init.sh`.
 4. `/srv/portfolio/.env` from the template, `chmod 600`. Generate passwords on the server (`openssl rand -hex 32`); letters and digits only.
-5. Free resources: app 256 MB / 0.5 CPU, database 512 MB / 1 CPU (limits set in `compose.yml`; short-lived migration and check containers add up to another 256 MB during a deploy). Disk: each app image is about 275 MB (two must be kept), plus the Postgres image, build cache, up to five pre-deploy dumps and any database kept by a restore.
-6. Log rotation (Infra's `server/docker-daemon.json` covers size). A retention **period** for app and Caddy logs, which size-based rotation does not enforce; the privacy page needs it.
-7. Backups: `docker exec portfolio-portfolio-db-1 pg_dump -U postgres -Fc portfolio_db`, copied off the server. Restore with `scripts/deploy.sh --restore <dump>`; it needs free disk for a second copy of the database. The dumps `deploy.sh` writes to `/srv/portfolio/backups/` stay on the same disk and are not backups.
+5. Free resources: app 256 MB / 0.5 CPU, database 512 MB / 1 CPU (limits set in `compose.yml`; short-lived migration and check containers add up to another 256 MB during a deploy). Disk: each app image is about 275 MB (two must be kept: the ones named in `state/current` and `state/previous`), plus the Postgres image, build cache, up to five pre-deploy dumps and any database kept by a restore. `deploy.sh` refuses a deploy or restore unless the backup folder's and Docker's filesystems have three times the database plus 500 MB free (`MIN_FREE_MB`). Never run `docker image prune -a` or `docker system prune -a`: they delete the rollback image.
+6. Logs: the app writes to stdout and stderr only. Infra sends container logs to journald and keeps them 14 days (decision 0006), so nothing in this repository needs rotating. The privacy page's `privacy_log_retention` content must say the same period; it is owner-supplied content entered through the admin panel.
+7. Backups: `docker exec portfolio-portfolio-db-1 pg_dump -U postgres -Fc portfolio_db`, run as root (the backup job must be root, decision 0006) and copied off the server. Restore with `scripts/deploy.sh --restore <dump>`; it needs free disk for a second copy of the database. The dumps `deploy.sh` writes to `/srv/portfolio/backups/` stay on the same disk and are not backups.
 8. Whether Cloudflare only resolves DNS or proxies traffic (affects client IPs and the privacy page). Infra's setup guide says "DNS only".
+
+## Running the scripts as root
+Everything below is meant for a root shell (`sudo -i`) or `sudo -H` before each command. Reviewed against Infra's model (2026-12-11):
+- The scripts need nothing from a non-root user or the Docker group, and read `.env` only as root (mode 600). They create `state/` and `backups/` as mode 700 when missing, and dumps as mode 600.
+- Files the scripts create are not writable by others, which Infra's permission check requires.
+- `git` must run as the owner of the checkout, so use `sudo -H git`; a root git on a user-owned clone would refuse it.
+- Docker's compose plugin is found under `sudo` because `sudo` sets `HOME` (decision 0006); no change is needed here.
+- Container logs in journald do not affect `docker logs` or `docker compose logs`, which the scripts use on failures.
+- `portfolio_backend` takes an address from Infra's `10.200.0.0/16` pool; the app never depends on it. `web` and Caddy's `172.30.0.2` are unchanged.
+- Infra's wrapper starts `scripts/deploy.sh` in the background and stops it with `SIGTERM` when memory or disk run low: the script treats that like any interruption and restores the previous image.
 
 ## Getting an image onto the server before publication
 From `/srv/portfolio`, with the wanted commit fetched: `scripts/build_image.sh <sha>`. It builds from the committed files under the registry name, so `deploy.sh` finds it locally. This needs outbound access to Docker Hub, GHCR (the `uv` image), PyPI and GitHub (Tailwind binary). Images built on the server are the only copy there: do not prune the running and previous ones.
@@ -56,14 +66,19 @@ From `/srv/portfolio`, with the wanted commit fetched: `scripts/build_image.sh <
 
 Rehearsed locally behind Caddy 2.10.2 with a copy of Infra's snippet (`deploy/rehearsal.Caddyfile`): each header arrives exactly once. Caddy must not add a second CSP or `Cache-Control`. The admin panel and the demos will need a revised policy.
 
-## Compatibility checks against Infra (read at `392f916`)
-Infra's `main` was still `392f916` on 2026-12-10. Network name and subnet, Caddy's address, the reserved address range, `.env` mode and location, IPv4-only and the header snippet match. Infra's `Caddyfile` still serves the placeholder page; `env-examples/portfolio.env.example` does not exist yet.
+## Compatibility checks against Infra (read at `f8d4317`, 2026-12-11)
+Match: network name and subnet, Caddy's address, `.env` location and mode, IPv4-only, the `security_headers` snippet (still exactly as rehearsed), `portfolio-app:8000`, `portfolio_backend` and the container names that `server/portfolio-qualify.sh` expects, `env-examples/portfolio.env.example` (a copy of `deploy/portfolio.env.example`). The rehearsal now runs against Caddy 2.11.9, the version Infra pins, with Infra's route structure.
+
+Conflicts and open items:
+1. **Legal pages.** Infra's Caddy serves `/impressum` and `/datenschutz` itself and says the Portfolio footer links to them. It does not: the footer links `/privacy`, which the app renders from its own content. Before launch the owner decides the final set of pages; then the footer and `/privacy` change (an application change, not made here). Until then the private qualification shows the existing `/privacy`.
+2. Infra's free-space check before a restore is now also inside `deploy.sh`, for deploys and restores (above).
+3. Nothing else in the application or its scripts depends on public DNS or a publicly trusted certificate.
 
 ## Do not expose the app publicly yet
 **No public launch** until the admin panel works (`decisions/0004`). Deploying on the VPS does not publish anything while Caddy keeps serving the placeholder: `deploy.sh` verifies the app from inside its container. Checking HTTPS and the visitor IP through Caddy needs a route that only the owner can reach (for example a temporary site block with an IP allow-list); Infra decides how, and removes it afterwards.
 
 ## Server acceptance run
-Run once on the server, after the checklist, with Caddy still serving the placeholder. It uses the release before M1.5 (`8018c1a`) as the "previous version"; that image has no response headers and is only for this drill. `scripts/rehearse_deploy.sh` is **not** for the server: it needs the `172.30.0.0/24` range for itself.
+Infra implements this run as `server/portfolio-qualify.sh` (stages `provision`, `drill`, `route`, `check`, `measure`). What follows is the manual equivalent, in a root shell. Run once on the server, after the checklist, with Caddy still serving the placeholder. It uses the release before M1.5 (`8018c1a`) as the "previous version"; that image has no response headers and is only for this drill. `scripts/rehearse_deploy.sh` is **not** for the server: it needs the `172.30.0.0/24` range for itself.
 ```bash
 cd /srv/portfolio
 new=$(git rev-parse origin/main)                  # ec2f1f3 or later
@@ -82,6 +97,16 @@ Then record, in `docs/phase-1.md` of this repo through the portfolio conversatio
 - after `sudo reboot`, both containers return and `docker exec portfolio-app python -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8000/ready').status)"` prints `200`;
 - through the owner-only Caddy route: HTTPS works over IPv4, each security header appears once, and `docker logs portfolio-app` shows the visitor's own address;
 - an off-server backup is taken and restored with `--restore`.
+
+## Reset after private qualification
+Before anything real is stored, remove the fictional data and database. In a root shell:
+```bash
+cd /srv/portfolio
+docker compose --env-file .env --env-file state/release.env down
+docker volume rm portfolio_db
+rm -f backups/*.dump state/current state/previous state/release.env
+```
+This removes both containers, the private network and the volume with every database in it, including any kept by a restore. Images, `.env` and `state/history.log` stay. The next `scripts/deploy.sh <sha> --init` starts with an empty database and the seed. Rehearsed by `scripts/rehearse_deploy.sh`. If the qualification passwords may have been seen, replace them in `.env` before that deploy: they take effect when the new volume is created.
 
 ## Not built yet
 A CI workflow that publishes images or deploys over SSH. Both need owner approval (publication, server credentials); until then deployment is run on the server by hand.

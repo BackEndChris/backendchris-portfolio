@@ -18,7 +18,8 @@ export DB_VOLUME=portfolio-rehearsal-db VERIFY_TIMEOUT=45
 APP=$APP_CONTAINER_NAME
 DBC=portfolio-rehearsal-portfolio-db-1
 CADDY=portfolio-rehearsal-caddy
-CADDY_IMAGE=caddy:2.10.2-alpine
+# The version Infra runs (caddy/compose.yml, decision 0006), pinned by the same digest.
+CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 
 for leftover in "docker volume inspect $DB_VOLUME" "docker network inspect $WEB_NETWORK" "docker inspect $APP"; do
   ! $leftover >/dev/null 2>&1 || { echo "leftovers of an earlier rehearsal exist ($leftover); remove them first" >&2; exit 1; }
@@ -152,6 +153,11 @@ for _ in $(seq 1 30); do [ "$(status /ready)" = 200 ] && break; sleep 1; done
 [ "$(status /ready)" = 200 ] || fail "not reachable through Caddy"
 http / | grep -q "RouteWise" || fail "seeded content not served"
 pass "first deployment: migrated, seeded, serving through Caddy"
+if [ "$(uname -s)" = Linux ]; then # Windows has no such modes
+  [ "$(stat -c %a "$work/state")" = 700 ] && [ "$(stat -c %a "$work/backups")" = 700 ] ||
+    fail "state and backups are not private (mode 700)"
+  pass "state and backups are created private"
+fi
 
 inspect() { docker inspect -f "$1" $APP; }
 [ "$(inspect '{{range $p, $b := .NetworkSettings.Ports}}{{if $b}}{{$p}}{{end}}{{end}}')" = "" ] || fail "the app publishes ports"
@@ -269,6 +275,21 @@ said "backup failed"
 [ "$(ls "$work/backups")" = "$dumps" ] || fail "a partial dump was kept"
 unchanged "failed backup"
 pass "failed backup: nothing changed and no partial dump left"
+
+# A "df" that reports a full disk, put in front of the real one.
+mkdir "$work/shimdf"
+printf '#!/usr/bin/env bash\necho "Filesystem 1048576-blocks Used Available Capacity Mounted on"\necho "shim 1000 999 1 99%% /"\n' \
+  >"$work/shimdf/df"
+chmod +x "$work/shimdf/df"
+for args in "$NEW" "--restore $work/head-schema.dump"; do
+  got=0
+  output="$(PATH="$work/shimdf:$PATH" deploy $args 2>&1)" || got=$?
+  [ "$got" = 1 ] || fail "low disk: deploy.sh $args exited $got"
+  said "not enough free disk"
+  [ "$(ls "$work/backups")" = "$dumps" ] || fail "low disk: a dump was written"
+  unchanged "low disk"
+done
+pass "too little free disk: deploy and restore refused before anything changed"
 
 # The SSH session drops after the switch: whatever read the output is gone.
 dropped() { # dropped <signal sent as well, or none>
@@ -421,5 +442,17 @@ said "put the previous database back"
 [ "$(sql "SELECT value FROM content_slot WHERE key='headline'")" = "Newest edit" ] || fail "interrupted restore lost the newest edit"
 [ "$(kept)" = 2 ] && [ "$(status /ready)" = 200 ] || fail "interrupted restore left the site wrong"
 pass "interrupted restore: the previous database and app are back"
+
+# --- reset after private qualification --------------------------------------------------------------------
+# The commands under "Reset after private qualification" in docs/infra-handoff.md.
+(cd "$work" && docker compose --env-file .env --env-file state/release.env down) >/dev/null 2>&1 || fail "reset: down failed"
+docker volume rm $DB_VOLUME >/dev/null || fail "reset: the volume could not be removed"
+(cd "$work" && rm -f backups/*.dump state/current state/previous state/release.env)
+[ "$(ls "$work/backups" | wc -l)" = 0 ] || fail "reset: dumps are left"
+expect 0 "$NEW" --init
+[ "$(running)" = "$NEW" ] && [ "$(status /ready)" = 200 ] || fail "reset: the new first deployment is not serving"
+[ "$(sql "SELECT count(*) FROM content_slot WHERE value='Newest edit'")" = 0 ] || fail "reset: old data survived"
+[ "$(sql "SELECT count(*) FROM pg_database WHERE datname LIKE 'portfolio_db_replaced_%'")" = 0 ] || fail "reset: a kept database survived"
+pass "reset after private qualification: the documented commands leave no data behind and --init works again"
 
 echo "REHEARSAL PASSED"

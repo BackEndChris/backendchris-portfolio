@@ -1,5 +1,6 @@
-# Stand-in for Caddy, used only by scripts/rehearse_deploy.sh. The security_headers block is a copy of
-# backendchris-infra caddy/Caddyfile (2026-12-10); that repository is authoritative.
+# Stand-in for Caddy, used only by scripts/rehearse_deploy.sh. The security_headers block and the route
+# structure follow backendchris-infra caddy/Caddyfile (read at f8d4317, 2026-12-11); that repository is
+# authoritative. Private mode, certificates and the legal pages are left out.
 {
 	auto_https off
 	admin off
@@ -18,5 +19,9 @@
 :80 {
 	import security_headers
 	encode zstd gzip
-	reverse_proxy portfolio-app:8000
+	route {
+		handle {
+			reverse_proxy portfolio-app:8000
+		}
+	}
 }
