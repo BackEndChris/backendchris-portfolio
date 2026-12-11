@@ -53,7 +53,9 @@ while [ $# -gt 0 ]; do
 done
 [ "$mode" = deploy ] || [ "$init" = false ] || usage
 
-mkdir -p -m 700 state backups # new folders are private; existing ones are left as they are
+for folder in state backups; do # new folders are private; existing ones are left as they are
+  [ -d "$folder" ] || { mkdir "$folder" && { chmod 700 "$folder" 2>/dev/null || true; }; } # Windows has no modes
+done
 current="$(recorded current)"
 dump=""
 if [ "$mode" = restore ]; then
