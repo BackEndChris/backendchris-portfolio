@@ -1,6 +1,8 @@
 # Deploying and rolling back
 
 Everything runs on the server in `/srv/portfolio` (prerequisites: [docs/infra-handoff.md](docs/infra-handoff.md)).
+
+**As root.** On the production server `/srv/portfolio` is root-owned and Docker needs root: work in a root shell (`sudo -i`) or prefix every command with `sudo -H`, `git` included. A redirect after `sudo` (`sudo cmd > file`) is done by your own account, not root's: use `sudo sh -c 'cmd > file'`.
 Rehearsed locally and in CI by `scripts/rehearse_deploy.sh`; **not yet run on the real server**.
 
 ## Deploy

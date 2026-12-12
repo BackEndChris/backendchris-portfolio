@@ -67,9 +67,10 @@ Entered through the admin panel, never committed. The slot in brackets holds eac
 Not legal advice; the owner decides, preferably with a legal check.
 - [ ] `/privacy` checked for completeness against Art. 13 GDPR, including legal bases and the retention, recipient and provision statements.
 - [ ] Impressum: whether § 5 DDG or § 18(1) MStV apply to a job-search portfolio (both would mean publishing name and address). No Impressum page exists yet.
+- [ ] Legal pages: Infra's Caddy serves `/impressum` and `/datenschutz` and expects the footer to link to them; the app links only `/privacy`. Decide the final pages, then reconcile footer and `/privacy` (application change).
 - [ ] Data processing agreement with the host and any other processor (Art. 28 GDPR).
 - [ ] Cloudflare's role (DNS only, or proxying visitor traffic) and any transfer outside the EU.
-- [ ] Retention actually enforced on the server (Docker's default log driver never deletes by age or size), covering reverse-proxy logs too.
+- [ ] Retention actually enforced on the server: Infra's journald setting keeps container logs, the app's and Caddy's, 14 days (their decision 0006). Verify it there and state the same period in `privacy_log_retention`.
 - [ ] Whether a German version of the privacy notice is needed.
 - [ ] `/privacy` re-read against what production really does, and updated before CV requests go live.
 
@@ -359,3 +360,6 @@ Criteria 1–6 and 8 are met locally; 7 also needs the CI run.
 - CI on `main` for `ec2f1f3`: [run 48611815786](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48611815786), `repo-hygiene` (51 commits scanned, no leaks), `lint-and-test` (218 passed), `container-smoke` (44 PASS lines, rehearsal passed) — success.
 - No automatic attribution in the merge commit or `main` history. The older merge commit `fcfcc59` carries the owner's real name as author; the owner decided not to rewrite history.
 - Open: everything under "Needs the VPS" above, and the restore limitations in `reviews/m1.5-review.md`.
+
+### Infra model reconciliation (2026-12-11)
+Infra's working model (root-owned `/srv/portfolio`, no Docker group, scripts as root with `sudo -H`, fictional data only) was reviewed against the scripts, compose file and docs: no conflict with the application or its scripts. Changes, all in tooling and documentation: `state/` and `backups/` are created mode 700; `deploy.sh` checks free disk before a deploy or restore (Infra's open request); the rehearsal runs against Caddy 2.11.9 with Infra's route structure and covers both new behaviours plus the documented reset after private qualification; the handoff, `ROLLBACK.md` and this file describe the root model. One conflict is open and needs an owner decision: the footer links to `/impressum` and `/datenschutz` that Infra expects (see "Legal and production verification"). Results of the rehearsal are in the pull request.

@@ -29,9 +29,10 @@
 
 ## Outstanding infrastructure dependencies
 Full detail and the server acceptance run: `infra-handoff.md`.
-- Hardened server with Docker, Caddy and the `web` network; `/srv/portfolio` and its `.env`.
+- Hardened server with Docker, Caddy and the `web` network; `/srv/portfolio` and its `.env`. Since 2026-12-11 Infra runs it in private qualification with fictional data: `/srv/portfolio` is root-owned and the scripts run as root (`infra-handoff.md`, "Running the scripts as root").
 - Off-server backups and a restore test.
-- Log retention period; whether Cloudflare proxies traffic; uptime checks.
+- Log retention is set by Infra to 14 days; the privacy page must say so. Whether Cloudflare proxies traffic; uptime checks.
+- Open conflict: Infra's Caddy serves `/impressum` and `/datenschutz` and expects footer links to them; the app links only `/privacy`. Needs an owner decision and an application change before launch.
 - An owner-only route for checking HTTPS and visitor IPs without launching.
 - Decisions still needing owner approval: publishing images to GHCR, and any CI deploy workflow with server credentials.
 

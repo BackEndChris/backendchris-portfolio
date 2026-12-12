@@ -20,6 +20,7 @@ export WEB_NETWORK="${WEB_NETWORK:-web}"
 export DB_VOLUME="${DB_VOLUME:-portfolio_db}"
 VERIFY_TIMEOUT="${VERIFY_TIMEOUT:-90}"
 KEEP_BACKUPS="${KEEP_BACKUPS:-5}"
+MIN_FREE_MB="${MIN_FREE_MB:-500}" # on top of three times the database, see need_space
 
 usage() {
   echo "usage: deploy.sh <40-character commit sha> [--init] | --rollback [sha] | --restore <dump>" >&2
@@ -52,7 +53,9 @@ while [ $# -gt 0 ]; do
 done
 [ "$mode" = deploy ] || [ "$init" = false ] || usage
 
-mkdir -p state backups
+for folder in state backups; do # new folders are private; existing ones are left as they are
+  [ -d "$folder" ] || { mkdir "$folder" && { chmod 700 "$folder" 2>/dev/null || true; }; } # Windows has no modes
+done
 current="$(recorded current)"
 dump=""
 if [ "$mode" = restore ]; then
@@ -133,6 +136,22 @@ restore() {
 
 db_exec() { IMAGE_TAG="$target" compose exec -T portfolio-db "$@"; }
 db_sql() { db_exec psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qtAc "$1"; }
+
+# Room for the work ahead: the dump, a second copy of the database, and rewritten tables, all in the backup
+# folder's filesystem and in Docker's own.
+need_space() { # need_space <what for>
+  local size need dir free docker_root
+  size="$(db_sql "SELECT pg_database_size('portfolio_db')/1048576" | tr -d '\r')"
+  [[ "$size" =~ ^[0-9]+$ ]] || die "cannot read the database size"
+  need=$(((size + 1) * 3 + MIN_FREE_MB))
+  docker_root="$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || true)"
+  for dir in "$DEPLOY_DIR/backups" "$docker_root"; do
+    [ -n "$dir" ] && [ -d "$dir" ] || continue # Docker Desktop's folder is not on this machine
+    free="$(df -Pm "$dir" | awk 'NR==2 {print $4}')"
+    [[ "$free" =~ ^[0-9]+$ ]] && [ "$free" -ge "$need" ] ||
+      die "not enough free disk for $1: ${need} MB needed in $dir, ${free:-unknown} available"
+  done
+}
 
 # Rename the live database away and another one into its place, as one transaction: there is never a
 # moment without a database called portfolio_db. The app must be stopped.
@@ -240,6 +259,7 @@ create_db_engine(settings.database_url.get_secret_value(), settings.db_connect_t
 
 # Load a dump beside the live database, make sure the running release can serve it, then swap them.
 restore_dump() {
+  need_space "restoring a dump"
   db_sql "DROP DATABASE IF EXISTS $INCOMING" # left by an earlier, unfinished attempt
   db_sql "CREATE DATABASE $INCOMING OWNER portfolio_app"
   db_exec pg_restore -U postgres -d "$INCOMING" --exit-on-error <"$dump" || {
@@ -293,6 +313,7 @@ if [ "$mode" = restore ]; then
 fi
 
 if [ "$mode" = deploy ]; then
+  need_space "the backup and the migration"
   backup="backups/$(date -u +%Y%m%dT%H%M%SZ)-before-${target:0:12}.dump"
   (umask 077 && IMAGE_TAG="$target" compose exec -T portfolio-db pg_dump -U postgres -Fc portfolio_db >"$backup") ||
     { rm -f -- "$backup"; die "backup failed; nothing was changed"; }
