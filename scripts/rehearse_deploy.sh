@@ -199,9 +199,9 @@ grep -q "^cache-control: public, max-age=31536000, immutable" <<<"$(head_of "$cs
   fail "versioned stylesheet is not cached"
 pass "upgrade: backup taken, edits and deletions preserved, each header once through Caddy"
 
-curl -s -H "X-Forwarded-For: 203.0.113.9" "http://127.0.0.1:18080/privacy?via=caddy" >/dev/null
+curl -s -H "X-Forwarded-For: 203.0.113.9" "http://127.0.0.1:18080/about?via=caddy" >/dev/null
 docker run --rm --network $WEB_NETWORK "$IMAGE_REPO:$NEW" python -c \
-  'import urllib.request as u; u.urlopen(u.Request("http://portfolio-app:8000/privacy?via=other", headers={"X-Forwarded-For": "203.0.113.9"}))'
+  'import urllib.request as u; u.urlopen(u.Request("http://portfolio-app:8000/about?via=other", headers={"X-Forwarded-For": "203.0.113.9"}))'
 sleep 1
 logs="$(docker logs $APP 2>&1)"
 grep 'via=caddy' <<<"$logs" | grep -qv '172\.30\.0\.2:' || fail "the visitor address behind Caddy is not used"
@@ -331,7 +331,7 @@ expect 0 --rollback "$PREV"
 [ "$(running)" = "$PREV" ] || fail "rollback to a named release failed"
 [ "$(sql 'SELECT version_num FROM alembic_version')" = 9998 ] || fail "rollback touched the schema"
 [ "$(status /ready)" = 200 ] || fail "the previous release is not ready on the newer schema"
-for path in / /about /projects /projects/pokemon /contact /privacy /sitemap.xml; do
+for path in / /about /projects /projects/pokemon /contact /sitemap.xml; do
   [ "$(status $path)" = 200 ] || fail "previous release on newer schema: $path"
 done
 [ "$(content)" = "$edited" ] || fail "rollback changed content"

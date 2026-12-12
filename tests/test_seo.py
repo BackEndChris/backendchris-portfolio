@@ -9,12 +9,11 @@ from sqlalchemy.orm import Session
 from app import models
 from app.config import Settings
 from app.main import create_app
-from app.release import find_placeholders
 from app.seed import DEFAULT_SEED_FILE, load_seed_file, run_seed
 from app.web import APP_DIR
 
 ORIGIN = "https://portfolio.example"
-PATHS = ["/", "/about", "/projects", "/contact", "/privacy", "/projects/pokemon", "/projects/routewise"]
+PATHS = ["/", "/about", "/projects", "/contact", "/projects/pokemon", "/projects/routewise"]
 
 
 @pytest.fixture
@@ -107,17 +106,31 @@ def test_share_image_is_served_at_the_advertised_size(site):
     assert (APP_DIR / "static" / "og-image.png").stat().st_size < 200_000
 
 
-def test_privacy_page_marks_unconfirmed_facts_and_is_linked_everywhere(site):
-    client, engine = site
-    text = client.get("/privacy").text
-    for fact in ["Name of the controller", "Postal address", "How long server logs are kept"]:
-        assert f"[PLACEHOLDER] {fact}" in text
-    assert "sets no cookies" in text and "Art. 6(1)(f) GDPR" in text and "Art. 77 GDPR" in text
-    assert any("legal_controller_name" in item for item in find_placeholders(engine))
-    add_slot(engine, "legal_controller_name", "Confirmed name")
-    assert "Confirmed name" in client.get("/privacy").text
+def test_every_page_links_to_both_legal_pages_served_by_the_proxy(site):
+    client, _ = site
     for path in PATHS + ["/nope"]:
-        assert 'href="/privacy"' in client.get(path).text
+        text = client.get(path).text
+        assert '<a href="/impressum"' in text and '<a href="/datenschutz"' in text, path
+
+
+@pytest.mark.parametrize("path", ["/privacy", "/privacy/"])
+@pytest.mark.parametrize("method", ["get", "head"])
+def test_privacy_is_a_permanent_redirect_to_datenschutz(site, path, method):
+    client, _ = site
+    response = getattr(client, method)(path, headers={"host": "evil.example"}, follow_redirects=False)
+    assert response.status_code == 308 and response.headers["location"] in ("/datenschutz", "/privacy")
+    assert "set-cookie" not in response.headers
+    followed = getattr(client, method)(path, follow_redirects=True)
+    assert followed.url.path == "/datenschutz"  # the app itself has no such page; the proxy serves it
+
+
+def test_the_app_holds_no_legal_text_of_its_own(site):
+    """Legal facts live with the proxy so that qualification data and real data can never mix in this app."""
+    client, _ = site
+    assert client.get("/datenschutz").status_code == 404 and client.get("/impressum").status_code == 404
+    assert "/privacy" not in client.get("/sitemap.xml").text
+    for path in PATHS:
+        assert "legal_controller" not in client.get(path).text
 
 
 @pytest.mark.parametrize("slug", ["a-b", "a_b", "a" * 64])

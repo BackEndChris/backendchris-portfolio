@@ -5,13 +5,13 @@ from typing import Annotated
 from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from app.models import KEY_PATTERN
 from app.seo import build_meta
 from app.services import content
-from app.web import SITE_NAME, render
+from app.web import LEGAL_PRIVACY_PATH, SITE_NAME, render
 
 router = APIRouter(include_in_schema=False, default_response_class=HTMLResponse)
 
@@ -86,7 +86,7 @@ def _case_studies(projects) -> set[str]:
 
 def public_paths(projects) -> list[str]:
     """Every page a visitor can reach, as listed in the sitemap and checked before a release."""
-    paths = ["/", "/about", "/projects", "/contact", "/privacy"]
+    paths = ["/", "/about", "/projects", "/contact"]
     return paths + [f"/projects/{p.slug}" for p in projects if content.has_case_study(p)]
 
 
@@ -189,16 +189,9 @@ def contact(request: Request, db: Db):
 
 
 @get_route("/privacy")
-def privacy(request: Request, db: Db):
-    site = _site(db)
-    return _page(
-        request,
-        site,
-        "pages/privacy.html",
-        page="privacy",
-        title=f"Privacy | {site.name}",
-        description="What personal data this site processes, and your rights.",
-    )
+def privacy() -> RedirectResponse:
+    """The legal pages are served in front of the app (Infra's Caddy); the old address leads to them."""
+    return RedirectResponse(LEGAL_PRIVACY_PATH, status_code=308)
 
 
 @get_route("/robots.txt")

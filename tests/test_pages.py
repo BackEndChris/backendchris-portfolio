@@ -12,7 +12,7 @@ from app.main import create_app
 from app.seed import DEFAULT_SEED_FILE, load_seed_file, run_seed
 from app.web import APP_DIR, is_email, is_web_url, items_list, paragraphs
 
-PAGES = ["/", "/about", "/projects", "/projects/pokemon", "/projects/routewise", "/contact", "/privacy"]
+PAGES = ["/", "/about", "/projects", "/projects/pokemon", "/projects/routewise", "/contact"]
 
 
 @pytest.fixture
