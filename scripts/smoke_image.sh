@@ -42,10 +42,12 @@ second="$($C exec -T app python -m app.seed apply)"
 [[ "$second" == "inserted: 0, replaced: 0,"* ]] || fail "second seed run changed data: $second"
 echo "PASS migrations and seed from the image: '$first', then '$second'"
 
-paths="/ /about /projects /projects/pokemon /projects/routewise /contact /privacy /robots.txt /sitemap.xml"
+paths="/ /about /projects /projects/pokemon /projects/routewise /contact /robots.txt /sitemap.xml"
 for path in $paths /static/og-image.png; do
   [ "$(code "$path")" = 200 ] || fail "$path is not 200"
 done
+[ "$(code /privacy)" = 308 ] || fail "/privacy does not redirect permanently"
+[ "$(curl -s -o /dev/null -w '%{redirect_url}' "$BASE/privacy")" = "$BASE/datenschutz" ] || fail "/privacy does not lead to /datenschutz"
 [ "$(curl -s -I -o /dev/null -w '%{http_code}' "$BASE/")" = 200 ] || fail "HEAD / is not 200"
 home="$(page /)"
 grep -q "RouteWise" <<<"$home" || fail "home page does not show the seeded projects"
@@ -63,7 +65,7 @@ echo "PASS public pages, seeded content, https canonical, built stylesheet, no e
 if report="$($C exec -T app python -m app.release)"; then
   fail "the release check passed on placeholder content"
 fi
-grep -q "page /privacy shows" <<<"$report" || fail "release check did not run as expected: $report"
+grep -q "page / shows" <<<"$report" || fail "release check did not run as expected: $report"
 echo "PASS release check refuses placeholder content: $(tail -1 <<<"$report")"
 
 uid="$($C exec -T app id -u)"

@@ -70,9 +70,50 @@ Rehearsed locally behind Caddy 2.10.2 with a copy of Infra's snippet (`deploy/re
 Match: network name and subnet, Caddy's address, `.env` location and mode, IPv4-only, the `security_headers` snippet (still exactly as rehearsed), `portfolio-app:8000`, `portfolio_backend` and the container names that `server/portfolio-qualify.sh` expects, `env-examples/portfolio.env.example` (a copy of `deploy/portfolio.env.example`). The rehearsal now runs against Caddy 2.11.9, the version Infra pins, with Infra's route structure.
 
 Conflicts and open items:
-1. **Legal pages.** Infra's Caddy serves `/impressum` and `/datenschutz` itself and says the Portfolio footer links to them. It does not: the footer links `/privacy`, which the app renders from its own content. Before launch the owner decides the final set of pages; then the footer and `/privacy` change (an application change, not made here). Until then the private qualification shows the existing `/privacy`.
+1. **Legal pages:** decided 2026-12-12 (`decisions/0006`) and implemented; see "Legal pages" below. It needs the route check behind real Caddy and the real files before launch.
 2. Infra's free-space check before a restore is now also inside `deploy.sh`, for deploys and restores (above).
 3. Nothing else in the application or its scripts depends on public DNS or a publicly trusted certificate.
+
+## Legal pages
+Owner decision of 2026-12-12 (`decisions/0006`). The pages belong to Infra's Caddy; the app holds no legal text.
+
+| Request | Answered by | Result |
+|---|---|---|
+| `GET`/`HEAD /impressum`, `/datenschutz` | Caddy, before `reverse_proxy` | `200` HTML, same `security_headers`, no cookies, no third-party files |
+| `GET`/`HEAD /privacy` | the app | `308`, relative `Location: /datenschutz`; Caddy passes it through unchanged |
+| the footer of every app page | the app | links `/impressum` ("Impressum") and `/datenschutz` ("Datenschutz") |
+| `/sitemap.xml` | the app | lists neither legal page nor `/privacy` |
+
+Without Caddy's pages all three end in a 404 from the app. That is expected in development and in the image smoke tests.
+
+**Keep fictional and real content apart.** Private qualification serves fictional files that contain `[PLACEHOLDER]`. Public mode must read different, real files and must never serve a file containing the marker; Infra's activation check should fail on it. Nothing real is ever committed to this repository.
+
+**Facts the real `/datenschutz` must state about this app** (re-read the code when one changes; the current release):
+- It sets no cookies and uses no analytics, tracking or advertising. It loads no fonts, scripts or other files from third parties. It has no accounts, no forms and no uploads; CV requests are not open. The contact address is shown as text.
+- The server processes the visitor's IP address to answer a request and records it, the time, the address requested and the result in its log. Purpose: delivering the site, finding faults, protecting it against misuse (Art. 6(1)(f) GDPR). The app logs to stdout; Caddy keeps its own access log. Both go through journald and are kept 14 days (Infra decision 0006). The notice must name the hosting provider and the server location (Infra's facts).
+- Links to GitHub, LinkedIn and other sites send the visitor away only when followed.
+- Controller, contact for privacy requests, recipients, whether providing data is required, rights (Arts. 15-21, 77) and the date are the owner's facts.
+
+Whenever the app starts processing data differently (a form, a cookie, a third party, other logging), this list changes in the same pull request and Infra updates the notice before that release goes live.
+
+**Checks behind real Caddy (private qualification, route stage):** `/impressum` and `/datenschutz` return 200 with the headers once each; `curl -sI /privacy` shows `308` and `location: /datenschutz`; following it ends in 200; a footer link on `/` resolves; the fictional marker is present in private mode.
+
+## Renewed live qualification
+Infra qualified commit `f869a9f` on the real server (deployment, upgrade, rollback, redeployment, database restore; 70 PASS, no failures). A later Portfolio commit needs the stages below again, by what it changes. Take the highest row that applies.
+
+| What changed | Stages to run again |
+|---|---|
+| `scripts/deploy.sh`, `build_image.sh`, `compose.yml`, `Dockerfile`, `deploy/db-init.sh`, base-image or Postgres pins, `.env` variables, container, network or volume names, restore or backup behaviour | The full drill: provision, deploy, upgrade, rollback, redeploy, restore, check |
+| A migration or a change to the schema or database role | Full drill, with the restore and the rollback onto the newer schema |
+| `uv.lock` or runtime dependencies, Python or Uvicorn version or flags, proxy-header settings, anything that changes what the app logs | Deploy and upgrade, route and check, plus the visitor-IP check |
+| `app/headers.py` or any header, cache, redirect, sitemap or robots behaviour, new or removed public routes, the footer links, the legal route contract | Route and check stages through real Caddy |
+| Page text, templates without new routes, styles, seed or content, tests, documentation, `scripts/rehearse_deploy.sh`, smoke scripts, CI | None; CI is enough. Say so in the handover |
+
+Changes since `f869a9f`, not yet qualified live:
+1. PR #7: `deploy.sh` creates `state/` and `backups/` private and refuses a deploy or restore without free disk (three times the database plus `MIN_FREE_MB`, default 500, checked on `backups/` and Docker's root directory). Full drill, including a refused restore on a nearly full disk if Infra wants it. Infra's own folders already exist with mode 700, so the creation branch will not run there.
+2. The legal pages change: footer links, `/privacy` redirect, no more `/privacy` page, `deploy.sh` verifies without `/privacy` (a redirect would end in 404 inside the container). Full drill because `deploy.sh` changed, plus the route checks above.
+
+Qualify the first commit that contains both, then record its SHA here.
 
 ## Do not expose the app publicly yet
 **No public launch** until the admin panel works (`decisions/0004`). Deploying on the VPS does not publish anything while Caddy keeps serving the placeholder: `deploy.sh` verifies the app from inside its container. Checking HTTPS and the visitor IP through Caddy needs a route that only the owner can reach (for example a temporary site block with an IP allow-list); Infra decides how, and removes it afterwards.

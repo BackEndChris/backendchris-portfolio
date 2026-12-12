@@ -4,7 +4,8 @@
 
 It renders each public page exactly as production would and also checks the stored content, because a
 placeholder can come from a template as well as from the database. It changes nothing. Passing is
-necessary, not sufficient: docs/phase-1.md lists the checks only the owner can make.
+necessary, not sufficient: docs/phase-1.md lists the checks only the owner can make, including the legal
+pages, which the reverse proxy serves and this check cannot see.
 """
 
 import asyncio
@@ -32,17 +33,8 @@ REQUIRED_SLOTS = (
     "intro",
     "bio",
     "contact_email",
-    "legal_controller_name",
-    "legal_controller_address",
-    "legal_contact_email",
-    "privacy_hosting",
-    "privacy_log_retention",
-    "privacy_contact_retention",
-    "privacy_recipients",
-    "privacy_data_requirement",
-    "privacy_updated",
 )
-EMAIL_SLOTS = ("contact_email", "legal_contact_email")
+EMAIL_SLOTS = ("contact_email",)
 
 
 def find_placeholders(engine: Engine) -> list[str]:

@@ -114,7 +114,7 @@ def get(path):
         return response.read().decode("utf-8", "replace")
 
 
-for path in ("/health", "/ready", "/about", "/projects", "/contact", "/privacy", "/sitemap.xml"):
+for path in ("/health", "/ready", "/about", "/projects", "/contact", "/sitemap.xml"):
     try:
         get(path)
     except Exception as error:

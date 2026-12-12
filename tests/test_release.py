@@ -13,7 +13,6 @@ from app.seed import DEFAULT_SEED_FILE, load_seed_file, run_seed
 READY = {key: f"Test value for {key}" for key in REQUIRED_SLOTS} | {
     "name": "Test Person",
     "contact_email": "contact@example.com",
-    "legal_contact_email": "privacy@example.com",
 }
 
 
@@ -84,7 +83,7 @@ def test_pages_are_rendered_as_production_would(ready_db, settings):
 def test_committed_seed_content_is_not_releasable(db, settings):
     run_seed(db, load_seed_file(DEFAULT_SEED_FILE))
     problems = check_release(settings)
-    assert "page /privacy shows [PLACEHOLDER]" in problems and "page / shows [PLACEHOLDER]" in problems
+    assert "page / shows [PLACEHOLDER]" in problems and "page /about shows [PLACEHOLDER]" in problems
 
 
 def test_cli_exit_code(db, test_database_url, monkeypatch, capsys):
