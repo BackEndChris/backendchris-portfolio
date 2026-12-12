@@ -31,8 +31,8 @@
 Full detail and the server acceptance run: `infra-handoff.md`.
 - Hardened server with Docker, Caddy and the `web` network; `/srv/portfolio` and its `.env`. Since 2026-12-11 Infra runs it in private qualification with fictional data: `/srv/portfolio` is root-owned and the scripts run as root (`infra-handoff.md`, "Running the scripts as root").
 - Off-server backups and a restore test.
-- Log retention is set by Infra to 14 days; the privacy page must say so. Whether Cloudflare proxies traffic; uptime checks.
-- Open conflict: Infra's Caddy serves `/impressum` and `/datenschutz` and expects footer links to them; the app links only `/privacy`. Needs an owner decision and an application change before launch.
+- Log retention is set by Infra to 14 days; the real `/datenschutz` must say so. Whether Cloudflare proxies traffic; uptime checks.
+- Legal pages (decision 0006, 2026-12-12): Caddy's `/impressum` and `/datenschutz` are canonical, the footer links to both and `/privacy` redirects. The real files and a check behind real Caddy are still needed. Which later changes need renewed live qualification: `infra-handoff.md`, "Renewed live qualification".
 - An owner-only route for checking HTTPS and visitor IPs without launching.
 - Decisions still needing owner approval: publishing images to GHCR, and any CI deploy workflow with server credentials.
 
@@ -40,7 +40,7 @@ Full detail and the server acceptance run: `infra-handoff.md`.
 The authoritative checklist is "Public release blockers" in `phase-1.md`. In short:
 - The authenticated admin panel and its content management (`decisions/0004`).
 - Real content entered through it; `python -m app.release` passing (it reports placeholders today).
-- Legal facts and checks: controller name and address, privacy contact, retention periods, Impressum question, processor agreement.
+- Legal facts and checks (held by Infra's real legal files, not by the app): controller name and address, privacy contact, retention periods, Impressum question, processor agreement.
 - Server-dependent criteria verified, CI green on the release commit, and the owner's approval to go public.
 
 ## Resuming later

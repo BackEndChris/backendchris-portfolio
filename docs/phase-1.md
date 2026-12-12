@@ -53,26 +53,20 @@ Every item blocks a public release. `python -m app.release` covers only the firs
 - [ ] Owner approval for public deploy
 
 ### Facts only the owner can supply
-Entered through the admin panel, never committed. The slot in brackets holds each on `/privacy`.
-- [ ] Controller name (`legal_controller_name`) and postal address (`legal_controller_address`). A username alone is unlikely to be enough, which conflicts with the wish to publish only `BackEndChris`.
-- [ ] Contact address for privacy requests (`legal_contact_email`) and public contact address (`contact_email`); the provider of that mailbox.
-- [ ] Hosting provider, server location and any other service handling requests (`privacy_hosting`).
-- [ ] Log retention period (`privacy_log_retention`).
-- [ ] How long contact messages are kept (`privacy_contact_retention`).
-- [ ] Who receives or processes contact messages (`privacy_recipients`).
-- [ ] Whether providing data is required, and what happens without it (`privacy_data_requirement`).
-- [ ] Publication date of the notice (`privacy_updated`).
+Entered through the admin panel, never committed. The legal facts below are not held by the app (`decisions/0006`): Infra's Caddy serves the real `/impressum` and `/datenschutz` from files outside this repository. Only the contact address is a content slot.
+- [ ] Public contact address (`contact_email`) and the provider of that mailbox.
+- [ ] For the real Impressum and Datenschutz files on the server (Infra): controller name and postal address (a username alone is unlikely to be enough, which conflicts with the wish to publish only `BackEndChris`), privacy contact, hosting provider and server location, other processors, how long contact messages are kept, who receives them, whether providing data is required, publication date. Log retention is 14 days (Infra's journald setting).
 
 ### Legal and production verification (Germany)
 Not legal advice; the owner decides, preferably with a legal check.
-- [ ] `/privacy` checked for completeness against Art. 13 GDPR, including legal bases and the retention, recipient and provision statements.
+- [ ] The real `/datenschutz` checked for completeness against Art. 13 GDPR, including legal bases and the retention, recipient and provision statements, and against the facts list in `infra-handoff.md` ("Legal pages").
 - [ ] Impressum: whether § 5 DDG or § 18(1) MStV apply to a job-search portfolio (both would mean publishing name and address). No Impressum page exists yet.
-- [ ] Legal pages: Infra's Caddy serves `/impressum` and `/datenschutz` and expects the footer to link to them; the app links only `/privacy`. Decide the final pages, then reconcile footer and `/privacy` (application change).
+- [ ] Legal pages: decided 2026-12-12 (`decisions/0006`): Caddy serves `/impressum` and `/datenschutz`, the footer links to both, `/privacy` redirects. Still open: the real files exist on the server, public mode never serves the fictional ones, and the route contract is verified behind real Caddy (`infra-handoff.md`, "Legal pages").
 - [ ] Data processing agreement with the host and any other processor (Art. 28 GDPR).
 - [ ] Cloudflare's role (DNS only, or proxying visitor traffic) and any transfer outside the EU.
-- [ ] Retention actually enforced on the server: Infra's journald setting keeps container logs, the app's and Caddy's, 14 days (their decision 0006). Verify it there and state the same period in `privacy_log_retention`.
-- [ ] Whether a German version of the privacy notice is needed.
-- [ ] `/privacy` re-read against what production really does, and updated before CV requests go live.
+- [ ] Retention actually enforced on the server: Infra's journald setting keeps container logs, the app's and Caddy's, 14 days (their decision 0006). Verify it there and state the same period in the real `/datenschutz`.
+- [ ] The language of the legal pages: German is the legal reference; the footer labels are "Impressum" and "Datenschutz".
+- [ ] `/datenschutz` re-read against what production really does, and updated before CV requests go live.
 
 ## Future requirements (recorded, not built)
 | Requirement | Where |
@@ -363,3 +357,10 @@ Criteria 1–6 and 8 are met locally; 7 also needs the CI run.
 
 ### Infra model reconciliation (2026-12-11)
 Infra's working model (root-owned `/srv/portfolio`, no Docker group, scripts as root with `sudo -H`, fictional data only) was reviewed against the scripts, compose file and docs: no conflict with the application or its scripts. Changes, all in tooling and documentation: `state/` and `backups/` are created mode 700; `deploy.sh` checks free disk before a deploy or restore (Infra's open request); the rehearsal runs against Caddy 2.11.9 with Infra's route structure and covers both new behaviours plus the documented reset after private qualification; the handoff, `ROLLBACK.md` and this file describe the root model. One conflict is open and needs an owner decision: the footer links to `/impressum` and `/datenschutz` that Infra expects (see "Legal and production verification"). Results of the rehearsal are in the pull request.
+
+### Legal pages (2026-12-12, owner decision, `decisions/0006`)
+Acceptance criteria: the footer of every page links `/impressum` and `/datenschutz`; `/privacy` answers 308 with `Location: /datenschutz` (GET and HEAD, also with a trailing slash); the app has no privacy template, no sitemap entry for it and no legal content slots, and `python -m app.release` no longer requires them; the route contract, the facts the notice must state and the rules for renewed live qualification are in `infra-handoff.md`; no live server change.
+
+Deviations: the app alone returns 404 for the two legal pages (they exist only behind Caddy), so `deploy.sh`, the smoke scripts and the rehearsal no longer treat `/privacy` as a 200 page. `CLAUDE.md` and `requirements.md` now point to `/datenschutz` as the privacy notice. The M1.4 records above keep describing the earlier `/privacy` page.
+
+Results are in the pull request.

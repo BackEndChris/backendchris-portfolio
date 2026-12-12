@@ -11,6 +11,10 @@ from fastapi.templating import Jinja2Templates
 
 APP_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = APP_DIR.parent / "assets"
+# The canonical legal pages are served in front of the app by the reverse proxy, never by this app
+# (docs/decisions/0006-legal-pages.md). The footer links to both; /privacy redirects to the privacy notice.
+LEGAL_IMPRINT_PATH = "/impressum"
+LEGAL_PRIVACY_PATH = "/datenschutz"
 SITE_NAME = "BackEndChris"  # fallback for pages that must render without the database
 
 templates = Jinja2Templates(directory=APP_DIR / "templates")
@@ -51,7 +55,13 @@ def asset_version() -> str:
 
 templates.env.filters.update(paragraphs=paragraphs, month_year=month_year, items_list=items_list)
 templates.env.tests.update(web_url=is_web_url, email_address=is_email)
-templates.env.globals.update(site_name=SITE_NAME, asset_version=asset_version(), current_year=current_year)
+templates.env.globals.update(
+    site_name=SITE_NAME,
+    asset_version=asset_version(),
+    current_year=current_year,
+    legal_imprint_path=LEGAL_IMPRINT_PATH,
+    legal_privacy_path=LEGAL_PRIVACY_PATH,
+)
 
 
 def render(request: Request, name: str, context: dict | None = None, status_code: int = 200) -> HTMLResponse:

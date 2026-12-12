@@ -29,9 +29,13 @@ second="$($C exec -T app python -m app.seed apply)"
 [[ "$second" == "inserted: 0, replaced: 0,"* ]] || fail "second seed run changed data: $second"
 echo "PASS seed: first run '$first'; second run '$second'"
 
-for path in / /about /projects /projects/pokemon /contact /privacy /robots.txt /sitemap.xml /static/og-image.png; do
+for path in / /about /projects /projects/pokemon /contact /robots.txt /sitemap.xml /static/og-image.png; do
   [ "$(code "$path")" = 200 ] || fail "$path is not 200"
 done
+[ "$(code /privacy)" = 308 ] || fail "/privacy does not redirect permanently"
+[ "$(curl -s -o /dev/null -w '%{redirect_url}' http://127.0.0.1:8000/privacy)" = "http://127.0.0.1:8000/datenschutz" ] ||
+  fail "/privacy does not lead to /datenschutz"
+curl -s http://127.0.0.1:8000/ | grep -q 'href="/impressum"' || fail "the footer does not link to /impressum"
 curl -s http://127.0.0.1:8000/ | grep -q "RouteWise" || fail "home page does not show seeded content"
 css="$(curl -s http://127.0.0.1:8000/ | grep -o '/assets/site.css?v=[0-9a-f]*')" || fail "stylesheet is not versioned"
 curl -sf "http://127.0.0.1:8000$css" | grep -q "tailwindcss" || fail "built stylesheet is not served"

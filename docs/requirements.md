@@ -20,7 +20,7 @@ Public personal website for recruiters, hiring managers and technical interviewe
 ## Requirements that bind this repo
 - **FR4 discoverability:** title, meta description and Open Graph image per page; `sitemap.xml`, `robots.txt`; server-rendered content.
 - **FR5 operations:** images tagged by commit SHA (plus release tags), never `latest`; `GET /health` (process up) and `GET /ready` (DB reachable and schema compatible); deploy pulls the tag, restarts only this stack, waits for `/ready`, smoke-tests, and auto-rolls back on failure; `ROLLBACK.md`; backward-compatible migrations; Postgres data on named volumes.
-- **Privacy:** privacy page; no tracking cookies; CV request data deleted after 12 months (later phase).
+- **Privacy:** Impressum and Datenschutz pages served by the reverse proxy (`decisions/0006`), `/privacy` redirects; no tracking cookies; CV request data deleted after 12 months (later phase).
 - **Launch checklist (FR6) items touching the app:** trusted-proxy handling (forwarded headers trusted only from the reverse proxy), persistent volumes, no secrets in repo/image, resource limits, admin TOTP.
 
 ## Stack (decided)
