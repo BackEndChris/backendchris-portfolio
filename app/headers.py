@@ -25,8 +25,12 @@ _VERSION = asset_version()
 FOREVER = "public, max-age=31536000, immutable"
 
 
+def _is_admin(path: str) -> bool:
+    return path == "/admin" or path.startswith("/admin/")
+
+
 def cache_control(path: str, query: bytes, status: int) -> str:
-    if status >= 400 or path in ("/health", "/ready"):
+    if status >= 400 or path in ("/health", "/ready") or _is_admin(path):
         return "no-store"
     if path.startswith("/assets/"):
         # Only the exact current version may be kept for good. During a deploy or rollback a page can ask
@@ -53,6 +57,8 @@ class ResponseHeaders:
                 headers["Cache-Control"] = cache_control(
                     scope["path"], scope["query_string"], message["status"]
                 )
+                if _is_admin(scope["path"]):
+                    headers["X-Robots-Tag"] = "noindex"
             await send(message)
 
         await self.app(scope, receive, send_with_headers)

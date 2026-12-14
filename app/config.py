@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     # Public origin of the site, used for canonical, Open Graph and sitemap URLs. Never taken from the
     # request, whose Host header the visitor controls.
     site_url: str = "http://127.0.0.1:8000"
+    # Enables the admin panel (with an account set up by `python -m app.admin setup`). Unset or empty: off.
+    admin_secret_key: SecretStr | None = None
 
     @field_validator("database_url")
     @classmethod
@@ -32,6 +34,15 @@ class Settings(BaseSettings):
             raise ValueError("DATABASE_URL is not a valid database URL") from None
         if "@" in host:
             raise ValueError("DATABASE_URL is invalid: write '@' in the password as %40")
+        return value
+
+    @field_validator("admin_secret_key", mode="before")
+    @classmethod
+    def _strong_or_absent(cls, value):
+        if value in (None, ""):
+            return None
+        if len(value.get_secret_value() if isinstance(value, SecretStr) else value) < 32:
+            raise ValueError("ADMIN_SECRET_KEY must be at least 32 characters")
         return value
 
     @field_validator("site_url")

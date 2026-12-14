@@ -2,7 +2,7 @@
 
 Source of the personal portfolio site for `backendchris.dev`: FastAPI, Jinja2, HTMX, Tailwind and PostgreSQL, deployed with Docker Compose.
 
-**Status:** early development (Phase 1; milestones up to 1.5 are closed; checks that need the real server are still open). Nothing is deployed, and there is no public release before the admin panel exists.
+**Status:** early development (Phase 1; milestones up to 1.5 are closed; checks that need the real server are still open). Nothing is deployed, and there is no public release before the admin panel is complete.
 
 ## Open the website locally
 
@@ -22,6 +22,16 @@ The stylesheet is built into the image, so rebuild (`up -d --build`) after chang
 After editing `content/seed.yaml`, existing rows only change with
 `docker compose -f compose.dev.yml exec app python -m app.seed replace --yes` (add
 `--only project:pokemon` to limit it).
+
+## Admin panel (local)
+
+`/admin` is off until `ADMIN_SECRET_KEY` is set (`.env.example` has a development value) and an account exists:
+
+```
+docker compose -f compose.dev.yml exec app python -m app.admin setup
+```
+
+Then open <http://localhost:8000/admin>. You need an authenticator app.
 
 ## Local development
 
@@ -48,6 +58,7 @@ Content seeding (see [docs/decisions/0002-seed-and-content-identity.md](docs/dec
 `apply` never changes existing content; `python -m app.seed replace --yes` overwrites only the fields
 `content/seed.yaml` states; `python -m app.release` fails while the site is not fit for a public release.
 
+- Launch scope and current milestones: [docs/launch-plan.md](docs/launch-plan.md)
 - Progress and acceptance criteria: [docs/phase-1.md](docs/phase-1.md)
 - Requirements snapshot: [docs/requirements.md](docs/requirements.md)
 - Infrastructure contract: [docs/infra-handoff.md](docs/infra-handoff.md)

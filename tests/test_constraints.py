@@ -37,8 +37,14 @@ def setting(**kw):
     return models.Setting(**{"key": "notify_email", "value": "x"} | kw)
 
 
+def admin_user(**kw):
+    values = {"id": 1, "email": "a@example.com", "password_hash": "x", "totp_salt": "x"}
+    return models.AdminUser(**values | kw)
+
+
 BAD_DATE = date(2019, 12, 31)
 VIOLATIONS = {
+    "ck_admin_user_single_account": lambda: [admin_user(id=2)],
     "ck_content_slot_key_format": lambda: [slot(key="Bad Key")],
     "ck_content_slot_value_not_blank": lambda: [slot(value=" \n\t")],
     "ck_skill_name_not_blank": lambda: [skill(name="   ")],

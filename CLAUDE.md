@@ -3,7 +3,7 @@
 `backendchris-portfolio`: the personal portfolio at `backendchris.dev`. FastAPI + Jinja2 + HTMX + Tailwind + PostgreSQL; one repo, one deployment unit. Goal: help the owner get a backend software-engineering job; the site leads with backend work.
 
 ## Start of every session
-Read `docs/phase-1.md` (current milestone, status, blockers, open decisions). `docs/requirements.md` is the sanitized in-repo snapshot of requirements. The authoritative PRD is outside this repo: `C:\Projects_2\BackEndChris\Personal Portfolio Website — PRD & Roadmap.md`; if they differ, the external PRD wins and the snapshot is corrected. Read only what the milestone touches; do not re-read the whole codebase.
+Read `docs/launch-plan.md` (current milestone and launch scope) and, for release blockers, `docs/phase-1.md`. `docs/requirements.md` is the sanitized in-repo snapshot of requirements. The authoritative PRD is outside this repo: `C:\Projects_2\BackEndChris\Personal Portfolio Website — PRD & Roadmap.md`; if they differ, the external PRD wins and the snapshot is corrected. Read only what the milestone touches; do not re-read the whole codebase.
 
 ## Responsibility boundaries
 - This repo owns the portfolio app: code, Dockerfile, `compose.yml`, CI, `deploy.sh`, `ROLLBACK.md`, tests.
@@ -59,7 +59,7 @@ This authorization never overrides the security, privacy, attribution or reposit
 - Windows Git Bash: `MSYS_NO_PATHCONV=1` for docker commands with container paths.
 
 ## Milestone workflow
-1. Define acceptance criteria in `docs/phase-1.md` before implementing.
+1. Define acceptance criteria in `docs/launch-plan.md` before implementing.
 2. Record results as **Verified locally** (command + actual output summary), **Needs remote CI**, or **Needs the VPS**. Never tick a VPS/remote item from a local run. Remote CI is verified after publication and is required before formal closure.
 3. Log deviations with date and reason.
 4. After local verification, push the branch, open the PR and verify CI (see "Approval workflow"), then stop at the merge gate for owner review.

@@ -33,12 +33,13 @@ def set_slot(engine, key, value):
 
 
 @pytest.mark.parametrize("path", PAGES)
-def test_page_renders_with_cv_button_and_no_cookies_or_third_party_assets(site, path):
+def test_page_renders_with_no_unfinished_controls_cookies_or_third_party_assets(site, path):
     client, _ = site
     response = client.get(path)
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert re.search(r'<a href="/contact#cv"[^>]*>Request my CV</a>', response.text)
+    # CV requests and demos arrive after launch; nothing may point at them until they work.
+    assert not re.search(r"Request my CV|#cv|/demo|open soon", response.text)
     assert "set-cookie" not in response.headers
     markup = re.sub(r'<link rel="canonical"[^>]*>', "", response.text)  # an address, not a download
     loaded = re.findall(r'<(?:link|script|img|iframe|source)\b[^>]*?\b(?:href|src)="([^"]*)"', markup)
@@ -116,7 +117,6 @@ def test_only_https_links_and_real_emails_become_clickable(site):
     text = client.get("/contact").text
     assert 'href="javascript:' not in text
     assert 'href="mailto:someone@example.com"' in text
-    assert "CV requests open soon" in text
 
 
 @pytest.mark.parametrize("path", ["/nope", "/projects/nope", "/projects/Bad%20Slug"])
@@ -124,7 +124,7 @@ def test_unknown_pages_show_a_friendly_404(site, path):
     client, _ = site
     response = client.get(path)
     assert response.status_code == 404
-    assert "Page not found" in response.text and "Request my CV" in response.text
+    assert "Page not found" in response.text and 'href="/contact"' in response.text
 
 
 def test_database_down_shows_503_page_without_details():
@@ -134,7 +134,7 @@ def test_database_down_shows_503_page_without_details():
     with TestClient(create_app(settings)) as client:
         response = client.get("/")
     assert response.status_code == 503
-    assert "Temporarily unavailable" in response.text and "Request my CV" in response.text
+    assert "Temporarily unavailable" in response.text and 'href="/contact"' in response.text
     assert "psycopg" not in response.text and "127.0.0.1" not in response.text
 
 
