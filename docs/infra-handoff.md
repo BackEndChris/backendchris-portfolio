@@ -133,7 +133,7 @@ Run with Caddy still serving the placeholder, reached through an owner-only rout
 ```bash
 cd /srv/portfolio
 new=<launch candidate SHA>
-old=f869a9f          # the qualified release, as its full SHA
+old=f869a9f972e7c77906d833b8b4f9db812fa33434   # the qualified release
 git fetch && git checkout "$new"
 scripts/build_image.sh "$old" && scripts/build_image.sh "$new"
 scripts/deploy.sh "$old" --init      # only on an empty server ("Reset after private qualification" first)
