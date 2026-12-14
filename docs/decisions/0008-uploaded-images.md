@@ -1,6 +1,6 @@
 # 0008: Uploaded images
 
-**Status:** proposed with milestone L3; accepted when its pull request is merged
+**Status:** accepted (merged with L3)
 
 ## Context
 The owner uploads a profile photo and a link preview image in the admin panel. Uploads are untrusted input, the container has 256 MB and a read-only filesystem, and pictures must survive releases and be restorable.

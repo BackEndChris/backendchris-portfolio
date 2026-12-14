@@ -54,8 +54,22 @@ Upload, replace and remove the profile photo and share image: size limit, conten
 
 L3 notes: `decisions/0008`. Also in this milestone, from Infra's review (2026-12-14): expired login attempts are deleted by the app itself (at start and hourly) and left out of dumps, and the handoff no longer says Caddy keeps an access log.
 
-### L4: Launch readiness
-Release check covers the new data and the admin account; phone, tablet and desktop checks in a real browser; keyboard and contrast checks; README with screenshots; admin runbook; final handoff to Infra for requalification and activation.
+### L4: Launch readiness (branch `chore/launch-readiness`)
+Acceptance criteria (the owner's list of 2026-12-14):
+1. Authentication and authorization verified against the shipped image, including login with a TOTP code generated from the `otpauth` link the setup prints.
+2. Every editable field reaches the public site; add, edit and delete work.
+3. Picture upload, rejection, replacement, removal and persistence.
+4. Login-attempt retention documented with its downtime limits.
+5. Public and admin pages checked in a real browser at phone, tablet and desktop width; keyboard and contrast checks.
+6. The release check covers the admin account; it fails on the seed and passes on complete made-up content.
+7. README with screenshots, admin runbook, consolidated Infra handoff.
+8. **Application readiness (made-up content) is reported separately from public-release readiness (real content).**
+
+Results (verified locally; CI in the pull request):
+- `scripts/acceptance.py` (new, also in CI): all 13 cases pass, 71 field values traced to public pages. Its TOTP codes come from its own RFC 6238 code reading the `otpauth` link, not from a phone app; **a login with a real authenticator app is part of the server qualification**.
+- Headless Chrome 375/768/1280 px: 7 public and 14 admin pages, 63 page/width checks. No horizontal scroll, contrast below WCAG AA, missing label or name, heading skip, broken image or third-party request. Keyboard reaches every control with visible focus. Some text links are 21 px high; they are spaced apart, which WCAG 2.2 criterion 2.5.8 allows.
+- Fixed: the release check did not require an admin account; a failed cleanup of login attempts waited an hour to retry; the two file inputs had the same label.
+- Not done: screen-reader testing, other browser engines, real phones, Lighthouse on the new pages or over HTTPS.
 
 ## Decisions and escalations
 - Admin authentication: `decisions/0007`.
