@@ -1,0 +1,19 @@
+{% extends "admin/layout.html" %}
+{% block title %}{{ kind.title }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl">
+  <p><a href="/admin">Back</a></p>
+  <h1 class="mt-4">{{ kind.title }}</h1>
+  <p class="mt-4"><a href="/admin/{{ name }}/new" class="button button-secondary button-small">Add a {{ kind.singular }}</a></p>
+  <ul class="mt-6 divide-y divide-rule border-y border-rule">
+    {% for ident, label, detail, order in items %}
+    <li class="flex flex-wrap items-baseline justify-between gap-x-6 py-3">
+      <a href="/admin/{{ name }}/{{ ident }}" class="break-words">{{ label }}</a>
+      <span class="text-sm text-muted break-words">{{ detail }} · order {{ order }}</span>
+    </li>
+    {% else %}
+    <li class="py-3 text-muted">Nothing here yet. The public site hides this section.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

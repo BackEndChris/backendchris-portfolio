@@ -55,4 +55,19 @@
   </div>
 </section>
 {% endif %}
+
+{% if certifications %}
+<section class="section-row">
+  <h2>Certifications</h2>
+  <div class="section-body space-y-8">
+    {% for certificate in certifications %}
+    <article>
+      <h3 class="font-bold break-words">{{ certificate.title }}, {{ certificate.issuer }}</h3>
+      {% if certificate.issued_date %}<p class="text-sm text-muted">{{ certificate.issued_date | month_year }}</p>{% endif %}
+      {% if certificate.url is web_url %}<p><a href="{{ certificate.url }}">Verify<span class="sr-only">: {{ certificate.title }}</span></a></p>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

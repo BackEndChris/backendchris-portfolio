@@ -114,9 +114,15 @@ def about(request: Request, db: Db):
     skill_groups = content.get_skill_groups(db)
     experience = content.get_experience(db)
     education = content.get_education(db)
+    certifications = content.get_certifications(db)
     parts = [
         label
-        for label, items in (("skills", skill_groups), ("experience", experience), ("education", education))
+        for label, items in (
+            ("skills", skill_groups),
+            ("experience", experience),
+            ("education", education),
+            ("certifications", certifications),
+        )
         if items
     ]
     listed = ", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else "".join(parts)
@@ -130,6 +136,7 @@ def about(request: Request, db: Db):
         skill_groups=skill_groups,
         experience=experience,
         education=education,
+        certifications=certifications,
     )
 
 

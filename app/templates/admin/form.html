@@ -1,0 +1,31 @@
+{% extends "admin/layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl">
+  <p><a href="{{ back or '/admin' }}">Back</a></p>
+  <h1 class="mt-4">{{ title }}</h1>
+  {% if saved %}<p class="mt-4 rounded-md border border-green-700 px-4 py-3 text-green-800" role="status">Saved.</p>{% endif %}
+  {% if errors %}<p class="mt-4 rounded-md border border-red-700 px-4 py-3 text-red-800" role="alert">Nothing was saved. Correct the marked fields.</p>{% endif %}
+  <form method="post" class="mt-6 space-y-6" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% for field in fields %}
+    {% set value = values.get(field.name) %}
+    {% set value = "" if value is none else value %}
+    {% set error = errors.get(field.name) %}
+    <div>
+      <label class="block font-semibold" for="{{ field.name }}">{{ field.label }}{% if field.required %} <span class="font-normal text-muted">(required)</span>{% endif %}</label>
+      {% set described = "help-" ~ field.name %}
+      {% if field.kind == "text" %}
+      <textarea class="field" id="{{ field.name }}" name="{{ field.name }}" rows="{{ 10 if field.max_length > 3000 else 4 }}" maxlength="{{ field.max_length }}" aria-describedby="{{ described }}"{% if error %} aria-invalid="true"{% endif %}>
+{{ value }}</textarea>
+      {% else %}
+      <input class="field" id="{{ field.name }}" name="{{ field.name }}" type="{{ {'date': 'date', 'url': 'url', 'email': 'email', 'number': 'number'}.get(field.kind, 'text') }}" value="{{ value }}" maxlength="{{ field.max_length }}" aria-describedby="{{ described }}"{% if error %} aria-invalid="true"{% endif %}>
+      {% endif %}
+      <p id="{{ described }}" class="mt-1 text-sm {{ 'text-red-800' if error else 'text-muted' }}">{{ error or field.help }}</p>
+    </div>
+    {% endfor %}
+    <button class="button button-primary cursor-pointer" type="submit">Save</button>
+  </form>
+  {% if delete_path %}<p class="mt-8"><a href="{{ delete_path }}">Delete this entry…</a></p>{% endif %}
+</div>
+{% endblock %}

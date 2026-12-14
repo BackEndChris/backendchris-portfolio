@@ -20,20 +20,13 @@ from app import models
 from app.config import Settings, get_settings
 from app.main import create_app
 from app.routers.public import public_paths
-from app.services import content
+from app.services import content, slots
 from app.web import is_email
 
 PLACEHOLDER_MARKER = "[PLACEHOLDER]"
 # Everything else (photo, experience, education, skills, profile links) may be left out: production hides
 # an empty section instead of showing a placeholder.
-REQUIRED_SLOTS = (
-    "name",
-    "role",
-    "headline",
-    "intro",
-    "bio",
-    "contact_email",
-)
+REQUIRED_SLOTS = slots.REQUIRED
 EMAIL_SLOTS = ("contact_email",)
 
 
@@ -41,10 +34,14 @@ def find_placeholders(engine: Engine) -> list[str]:
     """Return 'table.column (primary key)' for every text value containing the placeholder marker."""
     found: list[str] = []
     with Session(engine) as session:
+        # Left-over slots no page reads (for example the former privacy facts) cannot be shown or edited.
+        shown = slots.used_keys(content.get_projects(session))
         for mapper in models.Base.registry.mappers:
             model = mapper.class_
             columns = [c.key for c in mapper.columns if isinstance(c.type, (String, Text))]
             for row in session.scalars(select(model)):
+                if model is models.ContentSlot and row.key not in shown:
+                    continue
                 identity = ",".join(str(v) for v in mapper.primary_key_from_instance(row))
                 found += [
                     f"{model.__tablename__}.{c} ({identity})"

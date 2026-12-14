@@ -43,6 +43,12 @@ Acceptance criteria:
 ### L2: Content management
 Every text slot (from one list of keys, labels and required flags), skills with category order, experience, education, certifications, projects with case studies and ordering, contact links, SEO titles and descriptions. Validation with readable errors. Saved edits show on the public page at once.
 
+Owner approval: L1–L4 roadmap and the deferrals, 2026-12-14; `python-multipart` and `Pillow` preapproved for L3, with dependency hygiene and security testing. The live drill is consolidated on the final launch candidate.
+
+L2 notes: one generic validated form for all content; entries are ordered by a number (no drag and drop); a project's address cannot be changed after creation; `demo_path`, `docs_url` and `image` are kept but not offered. The legal privacy slots are no longer seeded, and the release check skips stored slots that no page reads.
+
+L4 must re-verify authentication, session expiry, logout, recovery-code use, CSRF protection and rate limiting on the launch candidate, and upload validation.
+
 ### L3: Images
 Upload, replace and remove the profile photo and share image: size limit, content check, re-encoding (strips metadata), a persistent media volume. Needs from Infra: the volume in backups, the request size limit, and requalification. 
 

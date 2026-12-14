@@ -1,0 +1,13 @@
+{% extends "admin/layout.html" %}
+{% block title %}Delete{% endblock %}
+{% block content %}
+<div class="max-w-3xl">
+  <h1>Delete “{{ label }}”?</h1>
+  <p class="mt-4">It disappears from the public site at once and cannot be undone here.</p>
+  <form method="post" action="{{ action }}" class="mt-6 flex flex-wrap items-center gap-5">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="button button-primary cursor-pointer" type="submit">Delete</button>
+    <a href="{{ back }}">Keep it</a>
+  </form>
+</div>
+{% endblock %}

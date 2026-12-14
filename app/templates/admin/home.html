@@ -7,6 +7,18 @@
 {% endblock %}
 {% block content %}
 <h1>Admin</h1>
-<p class="mt-4 text-muted">You are logged in. Content editing is not built yet.</p>
-<p class="mt-4"><a href="/">View the site</a></p>
+<ul class="mt-6 max-w-3xl divide-y divide-rule border-y border-rule">
+  {% for href, label, what in [
+    ("/admin/text", "Profile and site text", "Name, headline, introduction, biography, contact links"),
+    ("/admin/projects", "Projects", "Descriptions, stacks, repository links, case studies"),
+    ("/admin/skills", "Skills", "Grouped by category"),
+    ("/admin/experience", "Experience", "Positions held"),
+    ("/admin/education", "Education", "Degrees and courses"),
+    ("/admin/certifications", "Certifications", "Certificates with verification links"),
+    ("/admin/seo", "Search and link previews", "Page titles and descriptions"),
+  ] %}
+  <li class="py-3"><a href="{{ href }}">{{ label }}</a><p class="text-sm text-muted">{{ what }}</p></li>
+  {% endfor %}
+</ul>
+<p class="mt-6"><a href="/">View the site</a></p>
 {% endblock %}
