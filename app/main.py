@@ -1,15 +1,37 @@
+import asyncio
+import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.db import create_db_engine
 from app.errors import install_error_handlers
 from app.headers import ResponseHeaders
-from app.routers import admin, admin_content, health, public
+from app.routers import admin, admin_content, admin_images, health, public
+from app.services import auth
 from app.web import APP_DIR, ASSETS_DIR
+
+logger = logging.getLogger(__name__)
+
+
+def _purge(engine: Engine) -> None:
+    with Session(engine) as db:
+        auth.purge_expired_attempts(db)
+
+
+async def _expire_login_attempts(engine: Engine) -> None:
+    """At start and then regularly, for as long as the app runs."""
+    while True:
+        try:
+            await asyncio.to_thread(_purge, engine)
+        except Exception as error:  # an unreachable or unmigrated database: try again next time
+            logger.warning("Expired login attempts were not deleted: %s", type(error).__name__)
+        await asyncio.sleep(auth.PURGE_INTERVAL.total_seconds())
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -20,7 +42,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        cleanup = asyncio.create_task(_expire_login_attempts(engine))
         yield
+        cleanup.cancel()
+        with suppress(asyncio.CancelledError):
+            await cleanup
         engine.dispose()
 
     # No public API docs on the portfolio itself; it is a server-rendered site.
@@ -38,7 +64,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(public.router)
     app.include_router(admin.login_router)
-    app.include_router(admin_content.protected)  # the panel's pages and the content editing
+    app.include_router(admin.protected)
+    app.include_router(admin_images.protected)  # before the content pages, whose paths are generic
+    app.include_router(admin_content.protected)
     # assets/ holds the built stylesheet (see scripts/tailwind.py); static/ holds committed images.
     app.mount("/assets", StaticFiles(directory=ASSETS_DIR, check_dir=False), name="assets")
     app.mount("/static", StaticFiles(directory=APP_DIR / "static", check_dir=False), name="static")

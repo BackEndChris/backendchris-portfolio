@@ -35,7 +35,7 @@ def build_meta(
         return slots.get(key, "").strip() or default
 
     image = slots.get("seo_image", "").strip()
-    if not image.startswith("/static/"):  # only files this site serves itself
+    if not image.startswith(("/static/", "/media/")):  # only files this site serves itself
         image = DEFAULT_IMAGE
     return Meta(
         title=chosen(f"seo_{page}_title", title),

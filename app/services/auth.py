@@ -26,6 +26,8 @@ TOTP_PERIOD_SECONDS = 30
 RECOVERY_CODE_COUNT = 10
 ATTEMPT_LIMIT = 5
 ATTEMPT_WINDOW = timedelta(minutes=15)
+# How often the app deletes attempts that left the window: an address is kept for 75 minutes at most.
+PURGE_INTERVAL = timedelta(hours=1)
 SESSION_LIFETIME = timedelta(hours=12)
 SESSION_IDLE_LIMIT = timedelta(hours=1)
 
@@ -142,11 +144,21 @@ def check_login(db: Session, secret_key: str, email: str, password: str, code: s
 # --- throttling
 
 
+def _expired_attempts():
+    return delete(LoginAttempt).where(LoginAttempt.attempted_at < _now() - ATTEMPT_WINDOW)
+
+
+def purge_expired_attempts(db: Session) -> None:
+    """The retention rule for visitor addresses; it must not depend on anyone trying to log in."""
+    db.execute(_expired_attempts())
+    db.commit()
+
+
 def allow_attempt(db: Session, address: str) -> bool:
     """Record a login attempt, unless this address has used up its attempts."""
     # Serialises attempts from one address, so parallel requests cannot all slip under the limit.
     db.execute(select(func.pg_advisory_xact_lock(func.hashtext(address))))
-    db.execute(delete(LoginAttempt).where(LoginAttempt.attempted_at < _now() - ATTEMPT_WINDOW))
+    db.execute(_expired_attempts())
     used = db.scalar(select(func.count()).select_from(LoginAttempt).where(LoginAttempt.address == address))
     allowed = used < ATTEMPT_LIMIT
     if allowed:

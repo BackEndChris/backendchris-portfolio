@@ -14,14 +14,14 @@ cd "$ROOT"
 
 export IMAGE_REPO=portfolio-rehearsal COMPOSE_PROJECT_NAME=portfolio-rehearsal
 export APP_CONTAINER_NAME=portfolio-rehearsal-app WEB_NETWORK=portfolio-rehearsal-web
-export DB_VOLUME=portfolio-rehearsal-db VERIFY_TIMEOUT=45
+export DB_VOLUME=portfolio-rehearsal-db MEDIA_VOLUME=portfolio-rehearsal-media VERIFY_TIMEOUT=45
 APP=$APP_CONTAINER_NAME
 DBC=portfolio-rehearsal-portfolio-db-1
 CADDY=portfolio-rehearsal-caddy
 # The version Infra runs (caddy/compose.yml, decision 0006), pinned by the same digest.
 CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 
-for leftover in "docker volume inspect $DB_VOLUME" "docker network inspect $WEB_NETWORK" "docker inspect $APP"; do
+for leftover in "docker volume inspect $DB_VOLUME" "docker volume inspect $MEDIA_VOLUME" "docker network inspect $WEB_NETWORK" "docker inspect $APP"; do
   ! $leftover >/dev/null 2>&1 || { echo "leftovers of an earlier rehearsal exist ($leftover); remove them first" >&2; exit 1; }
 done
 
@@ -30,6 +30,7 @@ cleanup() {
   docker rm -f $CADDY >/dev/null 2>&1 || true
   (cd "$work" && IMAGE_TAG=cleanup docker compose --env-file .env down -v --remove-orphans) >/dev/null 2>&1 || true
   docker volume rm $DB_VOLUME >/dev/null 2>&1 || true
+  docker volume rm $MEDIA_VOLUME >/dev/null 2>&1 || true
   docker network rm $WEB_NETWORK >/dev/null 2>&1 || true
   docker images --format '{{.Repository}}:{{.Tag}}' "$IMAGE_REPO" | while read -r i; do docker rmi -f "$i" >/dev/null 2>&1 || true; done
   rm -rf "$work"
@@ -371,6 +372,41 @@ for _ in $(seq 1 30); do [ "$(status /ready)" = 200 ] && break; sleep 1; done
 [ "$(content)" = "$edited" ] || fail "content lost across down -v and up"
 pass "containers removed with 'down -v' and recreated: database and edits intact"
 
+# A picture as the admin panel stores it, from a 20-megapixel upload inside the app's memory limit.
+picture="$(docker exec -i $APP python - <<'PY' | tr -d '\r'
+import io
+from PIL import Image
+from sqlalchemy.orm import Session
+from app import models
+from app.config import get_settings
+from app.db import create_db_engine
+from app.services import media
+
+settings, spec, upload = get_settings(), media.IMAGES["photo"], io.BytesIO()
+Image.new("RGBA", (5000, 4000), (10, 20, 30, 128)).save(upload, "PNG")
+url = media.store(settings.media_dir, spec, media.process(upload.getvalue(), spec))
+with Session(create_db_engine(settings.database_url.get_secret_value(), 5)) as db, db.begin():
+    db.merge(models.ContentSlot(key="photo", value=url))
+print(url)
+PY
+)" || fail "a large picture could not be processed within the memory limit"
+[ "$(docker inspect -f '{{.State.OOMKilled}} {{.RestartCount}}' $APP)" = "false 0" ] || fail "processing a picture restarted the app"
+[ "$(status "$picture")" = 200 ] && http / | grep -q "src=\"$picture\"" || fail "the uploaded picture is not served"
+dc down >/dev/null 2>&1
+expect 0 --rollback "$PREV"
+expect 0 "$NEW"
+for _ in $(seq 1 30); do [ "$(status /ready)" = 200 ] && break; sleep 1; done
+[ "$(status "$picture")" = 200 ] || fail "the picture did not survive other releases and new containers"
+# The media backup and restore documented in docs/infra-handoff.md, through containers for Docker Desktop.
+media_run() { MSYS_NO_PATHCONV=1 docker run --rm -i --user root -v $MEDIA_VOLUME:/m "$IMAGE_REPO:$NEW" sh -c "$1"; }
+media_run 'tar -C /m -cf - .' >"$work/media.tar"
+media_run 'rm -f /m/*.jpg'
+[ "$(status "$picture")" = 404 ] && ! http / | grep -q "$picture" || fail "a missing picture is still referenced"
+media_run 'tar -C /m -xpf - && chown -R 10001:10001 /m' <"$work/media.tar"
+[ "$(status "$picture")" = 200 ] || fail "the restored picture is not served"
+sql "DELETE FROM content_slot WHERE key='photo'" >/dev/null
+pass "pictures: processed within the limit, kept across releases, backed up and restored"
+
 [ "$(ls "$work"/backups/*.dump | wc -l)" -le 5 ] || fail "old backups are not pruned"
 pass "old pre-deploy backups are pruned"
 
@@ -446,7 +482,7 @@ pass "interrupted restore: the previous database and app are back"
 # --- reset after private qualification --------------------------------------------------------------------
 # The commands under "Reset after private qualification" in docs/infra-handoff.md.
 (cd "$work" && docker compose --env-file .env --env-file state/release.env down) >/dev/null 2>&1 || fail "reset: down failed"
-docker volume rm $DB_VOLUME >/dev/null || fail "reset: the volume could not be removed"
+docker volume rm $DB_VOLUME $MEDIA_VOLUME >/dev/null || fail "reset: the volumes could not be removed"
 (cd "$work" && rm -f backups/*.dump state/current state/previous state/release.env)
 [ "$(ls "$work/backups" | wc -l)" = 0 ] || fail "reset: dumps are left"
 expect 0 "$NEW" --init

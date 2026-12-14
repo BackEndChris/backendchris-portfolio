@@ -18,6 +18,9 @@ dist/
 build/
 *.egg-info/
 
+# Uploaded pictures in local development
+/media/
+
 # Built assets and the downloaded Tailwind CLI
 assets/
 bin/

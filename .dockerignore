@@ -10,6 +10,7 @@ __pycache__
 .ruff_cache
 tests
 assets
+media
 bin
 docs
 *.md

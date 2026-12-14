@@ -64,7 +64,7 @@ Not legal advice; the owner decides, preferably with a legal check.
 - [ ] Legal pages: decided 2026-12-12 (`decisions/0006`): Caddy serves `/impressum` and `/datenschutz`, the footer links to both, `/privacy` redirects. Still open: the real files exist on the server, public mode never serves the fictional ones, and the route contract is verified behind real Caddy (`infra-handoff.md`, "Legal pages").
 - [ ] Data processing agreement with the host and any other processor (Art. 28 GDPR).
 - [ ] Cloudflare's role (DNS only, or proxying visitor traffic) and any transfer outside the EU.
-- [ ] Retention actually enforced on the server: Infra's journald setting keeps container logs, the app's and Caddy's, 14 days (their decision 0006). Verify it there and state the same period in the real `/datenschutz`.
+- [ ] Retention actually enforced on the server: Infra's journald setting keeps the app's log 14 days (their decision 0006); Caddy writes no access log. Verify both there and state the period in the real `/datenschutz`.
 - [ ] The language of the legal pages: German is the legal reference; the footer labels are "Impressum" and "Datenschutz".
 - [ ] `/datenschutz` re-read against what production really does, and updated before CV requests go live.
 

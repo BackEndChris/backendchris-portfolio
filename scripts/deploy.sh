@@ -18,6 +18,7 @@ cd "$DEPLOY_DIR"
 export IMAGE_REPO="${IMAGE_REPO:-ghcr.io/backendchris/backendchris-portfolio}"
 export WEB_NETWORK="${WEB_NETWORK:-web}"
 export DB_VOLUME="${DB_VOLUME:-portfolio_db}"
+export MEDIA_VOLUME="${MEDIA_VOLUME:-portfolio_media}" # uploaded pictures
 VERIFY_TIMEOUT="${VERIFY_TIMEOUT:-90}"
 KEEP_BACKUPS="${KEEP_BACKUPS:-5}"
 MIN_FREE_MB="${MIN_FREE_MB:-500}" # on top of three times the database, see need_space
@@ -244,6 +245,11 @@ fi
 # --- changes ------------------------------------------------------------------------------------------
 log "$mode: $target (running: ${current:-nothing})"
 [ "$new_volume" = false ] || docker volume create "$DB_VOLUME" >/dev/null
+# Unlike the database, a missing media volume is not fatal: a release from before pictures has none.
+docker volume inspect "$MEDIA_VOLUME" >/dev/null 2>&1 || {
+  docker volume create "$MEDIA_VOLUME" >/dev/null
+  log "created the empty media volume '$MEDIA_VOLUME'"
+}
 IMAGE_TAG="$target" compose up -d --wait --wait-timeout 120 portfolio-db >/dev/null 2>&1 ||
   die "the database did not become healthy"
 # The same settings serve the new and the restored release, so a bad .env must stop us before the switch.
@@ -315,7 +321,7 @@ fi
 if [ "$mode" = deploy ]; then
   need_space "the backup and the migration"
   backup="backups/$(date -u +%Y%m%dT%H%M%SZ)-before-${target:0:12}.dump"
-  (umask 077 && IMAGE_TAG="$target" compose exec -T portfolio-db pg_dump -U postgres -Fc portfolio_db >"$backup") ||
+  (umask 077 && IMAGE_TAG="$target" compose exec -T portfolio-db pg_dump -U postgres -Fc --exclude-table-data=login_attempt portfolio_db >"$backup") ||
     { rm -f -- "$backup"; die "backup failed; nothing was changed"; }
   log "backup written to $backup"
   # Keep the newest few. These protect against a bad migration; the real backups are Infra's job.
