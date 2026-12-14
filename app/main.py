@@ -27,11 +27,13 @@ def _purge(engine: Engine) -> None:
 async def _expire_login_attempts(engine: Engine) -> None:
     """At start and then regularly, for as long as the app runs."""
     while True:
+        delay = auth.PURGE_INTERVAL
         try:
             await asyncio.to_thread(_purge, engine)
         except Exception as error:  # an unreachable or unmigrated database: try again next time
             logger.warning("Expired login attempts were not deleted: %s", type(error).__name__)
-        await asyncio.sleep(auth.PURGE_INTERVAL.total_seconds())
+            delay = auth.PURGE_RETRY
+        await asyncio.sleep(delay.total_seconds())
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

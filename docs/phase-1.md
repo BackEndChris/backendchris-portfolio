@@ -46,10 +46,13 @@ Every item blocks a public release. `python -m app.release` covers only the firs
 
 ### Content and function
 - [ ] `python -m app.release` exits 0 on the production database (pages rendered as production would, mandatory content present, no placeholder values)
-- [ ] The authenticated admin panel and the content management it requires work (`decisions/0004`)
-- [ ] Unfinished features hidden or removed (e.g. the CV button destination reflects real functionality)
+- [ ] The authenticated admin panel and content management work **on the server** (`decisions/0004`; verified on development machines and CI at L4)
+- [x] Unfinished features hidden or removed (L1: the CV button and section are gone)
 - [ ] Remote CI green on the release commit
-- [ ] Production-dependent criteria run on the VPS (trusted proxy, rollback, HTTPS)
+- [ ] The consolidated qualification of the launch candidate passes on the VPS (`infra-handoff.md`), including a login with a real authenticator app, and a restore of database and media
+- [ ] Qualification data removed ("Reset after private qualification") and the real account set up
+- [ ] Real content entered and read through by the owner; challenges and lessons in the owner's words (`admin-runbook.md`)
+- [ ] Infra's backup covers database and media, and its restore test has passed
 - [ ] Owner approval for public deploy
 
 ### Facts only the owner can supply

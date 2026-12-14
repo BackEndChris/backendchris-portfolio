@@ -47,6 +47,22 @@ def test_the_running_app_deletes_them_at_start_and_again_later(db, test_database
         assert wait_until(lambda: not addresses(db))
 
 
+def test_a_failed_cleanup_is_retried_soon(db, test_database_url, monkeypatch):
+    real, calls = auth.purge_expired_attempts, []
+
+    def fails_once(session):
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError("database not there yet")
+        real(session)
+
+    monkeypatch.setattr(auth, "purge_expired_attempts", fails_once)
+    monkeypatch.setattr(auth, "PURGE_RETRY", timedelta(milliseconds=50))
+    add(db, "left-over", timedelta(hours=2))
+    with TestClient(create_app(Settings(database_url=test_database_url))):
+        assert wait_until(lambda: not addresses(db))
+
+
 def test_retention_stays_within_the_documented_limit():
     assert auth.ATTEMPT_WINDOW + auth.PURGE_INTERVAL <= timedelta(minutes=75)
 

@@ -1,12 +1,29 @@
 # backendchris-portfolio
 
-Source of the personal portfolio site for `backendchris.dev`: FastAPI, Jinja2, HTMX, Tailwind and PostgreSQL, deployed with Docker Compose.
+The personal portfolio site for `backendchris.dev`: a server-rendered FastAPI application with PostgreSQL and its own small admin panel, deployed with Docker Compose.
 
-**Status:** early development (Phase 1; milestones up to 1.5 are closed; checks that need the real server are still open). Nothing is deployed, and there is no public release before the admin panel is complete.
+**Status:** launch candidate. The application is complete for the first release and tested with made-up content. It is **not public**: the server qualification, the real content and the legal pages are still open ([release blockers](docs/phase-1.md#public-release-blockers)).
 
-## Open the website locally
+![Home page with sample text](docs/screenshots/home.png)
 
-Needs Docker Desktop running. From the repository folder (PowerShell):
+*Home page with sample text. A profile photo, when uploaded, appears beside the headline.*
+
+## What it does
+- Public pages: home, about, projects with case studies, contact. No JavaScript, no visitor cookies, no third-party requests.
+- Admin panel: every text, skill, position, course, certificate and project is editable, plus profile photo and link preview image.
+- Login with password and authenticator or recovery code; rate limiting, CSRF and same-origin checks, server-side sessions.
+- Uploaded pictures are checked by content, size-limited and re-encoded without metadata.
+- Deploy script with backup, migration, verification and automatic return to the previous release.
+
+**Stack:** Python 3.13, FastAPI, Jinja2, SQLAlchemy 2, Alembic, PostgreSQL 18, Tailwind CSS, Pillow, argon2, pytest, ruff, Docker, GitHub Actions.
+
+![Admin panel overview](docs/screenshots/admin.png)
+
+Deferred until after launch: CV requests, interactive project demos, project screenshots, analytics ([launch plan](docs/launch-plan.md)).
+
+## Run it locally
+
+Needs Docker Desktop. From the repository folder (PowerShell):
 
 ```powershell
 Copy-Item .env.example .env   # first time only; dummy development values
@@ -15,55 +32,35 @@ docker compose -f compose.dev.yml exec app alembic upgrade head
 docker compose -f compose.dev.yml exec app python -m app.seed apply
 ```
 
-Then open <http://127.0.0.1:8000> in your browser. For a phone-sized view press F12, then Ctrl+Shift+M,
-and choose a width of 375 px. Stop it with `docker compose -f compose.dev.yml down` (your data is kept).
+Open <http://127.0.0.1:8000>. Stop with `docker compose -f compose.dev.yml down` (your data is kept). The stylesheet is built into the image, so rebuild after changing templates or styles.
 
-The stylesheet is built into the image, so rebuild (`up -d --build`) after changing templates or styles.
-After editing `content/seed.yaml`, existing rows only change with
-`docker compose -f compose.dev.yml exec app python -m app.seed replace --yes` (add
-`--only project:pokemon` to limit it).
+For the admin panel, create the local account (you need an authenticator app), then open <http://localhost:8000/admin>:
 
-## Admin panel (local)
-
-`/admin` is off until `ADMIN_SECRET_KEY` is set (`.env.example` has a development value) and an account exists:
-
-```
+```powershell
 docker compose -f compose.dev.yml exec app python -m app.admin setup
 ```
 
-Then open <http://localhost:8000/admin>. You need an authenticator app.
+## Develop and check
 
-## Local development
+Needs [uv](https://docs.astral.sh/uv/) and Python 3.13. CI runs all of this.
 
-Requires Docker, [uv](https://docs.astral.sh/uv/) and Python 3.13.
-
-```
-cp .env.example .env                              # dummy development values only
-docker compose -f compose.dev.yml up -d --build   # app on http://127.0.0.1:8000, Postgres on 127.0.0.1:5433
-curl http://127.0.0.1:8000/health                 # liveness
-curl http://127.0.0.1:8000/ready                  # readiness (database reachable and migrated)
-docker compose -f compose.dev.yml exec app alembic upgrade head    # create or update the schema
-docker compose -f compose.dev.yml exec app python -m app.seed apply   # add missing content only
-
-uv sync                                           # install dependencies
+```bash
+uv sync
 uv run ruff check . && uv run ruff format --check .
-uv run pytest                                     # uses the disposable portfolio_test database
-bash scripts/smoke_dev.sh                         # dev stack smoke test (stop your own dev stack first)
-bash scripts/smoke_image.sh                       # smoke test of the image as shipped, no source mounts
+uv run pytest                      # disposable portfolio_test database from compose.dev.yml
+bash scripts/smoke_dev.sh          # dev stack smoke test (stop your own dev stack first)
+bash scripts/smoke_image.sh        # the image as shipped
+python scripts/acceptance.py       # account setup, login, every editable field, pictures, retention
+bash scripts/rehearse_deploy.sh    # deploy, rollback, restore (committed code only, about 10 minutes)
 ```
 
 Tests connect only to `TEST_DATABASE_URL`, and only if the database name contains `_test`.
 
-Content seeding (see [docs/decisions/0002-seed-and-content-identity.md](docs/decisions/0002-seed-and-content-identity.md)):
-`apply` never changes existing content; `python -m app.seed replace --yes` overwrites only the fields
-`content/seed.yaml` states; `python -m app.release` fails while the site is not fit for a public release.
+Content seeding ([decision 0002](docs/decisions/0002-seed-and-content-identity.md)): `python -m app.seed apply` never changes existing content; `python -m app.seed replace --yes` overwrites the fields `content/seed.yaml` states. `python -m app.release` fails while the site is not fit for a public release.
 
-- Launch scope and current milestones: [docs/launch-plan.md](docs/launch-plan.md)
-- Progress and acceptance criteria: [docs/phase-1.md](docs/phase-1.md)
-- Requirements snapshot: [docs/requirements.md](docs/requirements.md)
-- Infrastructure contract: [docs/infra-handoff.md](docs/infra-handoff.md)
-- Production deployment and rollback: [ROLLBACK.md](ROLLBACK.md), rehearsed by `bash scripts/rehearse_deploy.sh` (committed code only)
-- Review findings and remediation: [docs/reviews/m1.4-remediation.md](docs/reviews/m1.4-remediation.md)
-- Contributor/agent instructions: [CLAUDE.md](CLAUDE.md)
-
-The site's content is added from M1.2 onward; any placeholder content is clearly marked until real content replaces it.
+## Documentation
+- [Admin runbook](docs/admin-runbook.md): setup, first content, recovery
+- [Infrastructure contract](docs/infra-handoff.md): server requirements, backup, qualification
+- [Deploying and rolling back](ROLLBACK.md)
+- [Launch plan](docs/launch-plan.md), [progress and release blockers](docs/phase-1.md), [requirements](docs/requirements.md)
+- [Decisions](docs/decisions/), [review findings](docs/reviews/m1.4-remediation.md), [contributor and agent instructions](CLAUDE.md)

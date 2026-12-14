@@ -1,6 +1,6 @@
 # 0007: Admin authentication
 
-**Status:** proposed with milestone L1, 2026-12-14; accepted when its pull request is merged
+**Status:** accepted (merged with L1; retention revised in L3 and L4)
 
 ## Context
 The PRD requires one admin account, argon2 password hashing, mandatory TOTP, hashed one-time recovery codes, a secure session cookie, CSRF protection and login rate limiting, with admin routes disabled until 2FA is set up.
@@ -23,4 +23,4 @@ Signed stateless cookies (cannot be revoked); storing the TOTP secret, plain or 
 ## Consequences
 - A new server variable, `ADMIN_SECRET_KEY`. Losing or changing it means running the setup command again.
 - An attacker can use up the attempts of their own address only; someone sharing the owner's address could delay a login by 15 minutes.
-- The app keeps the client address of each login attempt for the rate limit. The running app deletes attempts older than 15 minutes at start and every hour, so an address stays at most 75 minutes (longer only while the app is stopped; it is deleted at the next start). A successful login deletes its address's attempts at once. Database dumps leave the table's rows out (`pg_dump --exclude-table-data=login_attempt`). Failed logins are also written to the application log, with the address, and follow log retention (14 days). The app sets a cookie for the owner only. The facts for the privacy notice are in `docs/infra-handoff.md`.
+- The app keeps the client address of each login attempt for the rate limit. It deletes attempts older than 15 minutes at start, hourly (every minute after a failed cleanup) and at each new attempt, so an address stays at most 75 minutes **while the app and database run**. Nothing is deleted while either is down; it happens at the next start or within a minute of the database returning. A successful login deletes its address's attempts at once. Database dumps leave the table's rows out (`pg_dump --exclude-table-data=login_attempt`). Failed logins are also written to the application log, with the address, and follow log retention (14 days). The app sets a cookie for the owner only. The facts for the privacy notice are in `docs/infra-handoff.md`.

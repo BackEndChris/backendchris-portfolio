@@ -14,7 +14,7 @@
     {% if errors.get(which) %}<p class="mt-4 rounded-md border border-red-700 px-4 py-3 text-red-800" role="alert">{{ errors[which] }}</p>{% endif %}
     <form method="post" action="/admin/images/{{ which }}" enctype="multipart/form-data" class="mt-4 space-y-3">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <label class="block font-semibold" for="image-{{ which }}">{{ "Replace with" if is_set else "Choose a file" }}</label>
+      <label class="block font-semibold" for="image-{{ which }}">{{ "Replace" if is_set else "Choose a file for" }} the {{ spec.label | lower }}</label>
       <input class="field" id="image-{{ which }}" type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
       <button class="button button-primary button-small cursor-pointer" type="submit">Upload</button>
     </form>

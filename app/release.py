@@ -20,7 +20,7 @@ from app import models
 from app.config import Settings, get_settings
 from app.main import create_app
 from app.routers.public import public_paths
-from app.services import content, media, slots
+from app.services import auth, content, media, slots
 from app.web import is_email
 
 PLACEHOLDER_MARKER = "[PLACEHOLDER]"
@@ -88,6 +88,7 @@ def check_release(settings: Settings) -> list[str]:
             content_slots = content.get_slots(session)
             projects = content.get_projects(session)
             paths = public_paths(projects)
+            has_account = auth.get_account(session) is not None
         problems = [
             f"missing content slot: {key}" for key in REQUIRED_SLOTS if not content_slots.get(key, "").strip()
         ]
@@ -101,6 +102,11 @@ def check_release(settings: Settings) -> list[str]:
             for key in slots.IMAGE_KEYS
             if content_slots.get(key) and media.is_missing(settings.media_dir, content_slots[key])
         ]
+        # Nothing goes public before the owner can manage it (decisions/0004).
+        if settings.admin_secret_key is None:
+            problems.append("the admin panel is off: ADMIN_SECRET_KEY is not set")
+        if not has_account:
+            problems.append("no admin account: run python -m app.admin setup")
         if not projects:
             problems.append("no projects")
         for path in paths:
