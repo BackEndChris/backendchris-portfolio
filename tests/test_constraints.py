@@ -42,8 +42,16 @@ def admin_user(**kw):
     return models.AdminUser(**values | kw)
 
 
+def certification(**kw):
+    return models.Certification(**{"title": "Cert", "issuer": "Body"} | kw)
+
+
 BAD_DATE = date(2019, 12, 31)
 VIOLATIONS = {
+    "ck_certification_title_not_blank": lambda: [certification(title=" ")],
+    "ck_certification_issuer_not_blank": lambda: [certification(issuer="")],
+    "ck_certification_url_https": lambda: [certification(url="http://example.com")],
+    "ck_certification_sort_order_non_negative": lambda: [certification(sort_order=-1)],
     "ck_admin_user_single_account": lambda: [admin_user(id=2)],
     "ck_content_slot_key_format": lambda: [slot(key="Bad Key")],
     "ck_content_slot_value_not_blank": lambda: [slot(value=" \n\t")],

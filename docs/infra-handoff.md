@@ -134,7 +134,10 @@ Changes since `f869a9f`, not yet qualified live:
 
 3. L1, admin login: new runtime dependency (`argon2-cffi`), migration `0003` (adds four tables), new variable in `compose.yml`, new cookie and routes. Full drill, then the route stage: `/admin` is 404 before setup, login works over HTTPS with the real visitor address in the log, and the sixth attempt is refused.
 
-Qualify the first commit that contains these, then record its SHA here. Later milestones (content editing, images) will need it again, so one drill on the launch candidate may replace intermediate ones.
+4. L2, content editing: migration `0004` (adds the `certification` table), new admin routes, a new section on `/about`.
+5. L3, images (not built yet): new dependencies, a media volume, `compose.yml` and `deploy.sh` changes.
+
+**Owner decision, 2026-12-14:** no full drill per milestone. Run one consolidated qualification on the final launch candidate (the merged L4 commit): full drill including restore of database and media, then the route checks, admin login and the legal pages. Record its SHA here.
 
 ## Do not expose the app publicly yet
 **No public launch** until the admin panel works (`decisions/0004`). Deploying on the VPS does not publish anything while Caddy keeps serving the placeholder: `deploy.sh` verifies the app from inside its container. Checking HTTPS and the visitor IP through Caddy needs a route that only the owner can reach (for example a temporary site block with an IP allow-list); Infra decides how, and removes it afterwards.

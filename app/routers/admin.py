@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 COOKIE = "__Secure-admin_session"
 COOKIE_OPTIONS = {"path": "/admin", "secure": True, "httponly": True, "samesite": "strict"}
-MAX_FORM_BYTES = 256 * 1024
+MAX_FORM_BYTES = 1024 * 1024  # a long case study fits
 LOGIN_PATH = "/admin/login"
 
 

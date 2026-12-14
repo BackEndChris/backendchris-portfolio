@@ -120,6 +120,18 @@ class Education(Timestamped, Base):
     sort_order: Mapped[int] = mapped_column(server_default="0")
 
 
+class Certification(Timestamped, Base):
+    __tablename__ = "certification"
+    __table_args__ = (_not_blank("title"), _not_blank("issuer"), _https_or_null("url"), _sort_order())
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    issuer: Mapped[str] = mapped_column(String(200))
+    issued_date: Mapped[date | None]
+    url: Mapped[str | None] = mapped_column(String(300))
+    sort_order: Mapped[int] = mapped_column(server_default="0")
+
+
 class Project(Timestamped, Base):
     __tablename__ = "project"
     __table_args__ = (
