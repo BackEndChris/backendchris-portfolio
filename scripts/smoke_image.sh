@@ -46,6 +46,7 @@ paths="/ /about /projects /projects/pokemon /projects/routewise /contact /robots
 for path in $paths /static/og-image.png; do
   [ "$(code "$path")" = 200 ] || fail "$path is not 200"
 done
+[ "$(code /admin)" = 404 ] && [ "$(code /admin/login)" = 404 ] || fail "the admin panel must be off without a key"
 [ "$(code /privacy)" = 308 ] || fail "/privacy does not redirect permanently"
 [ "$(curl -s -o /dev/null -w '%{redirect_url}' "$BASE/privacy")" = "$BASE/datenschutz" ] || fail "/privacy does not lead to /datenschutz"
 [ "$(curl -s -I -o /dev/null -w '%{http_code}' "$BASE/")" = 200 ] || fail "HEAD / is not 200"

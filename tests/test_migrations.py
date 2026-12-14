@@ -10,6 +10,7 @@ from app.models import Base
 from tests.conftest import alembic_config, migrate
 
 TABLES = {"content_slot", "skill", "experience", "education", "project", "setting", "seed_record"}
+TABLES |= {"admin_user", "admin_recovery_code", "admin_session", "login_attempt"}
 
 
 def _tables(engine) -> set[str]:

@@ -14,6 +14,8 @@ services:
       DATABASE_URL: postgresql+psycopg://portfolio_app:${APP_DB_PASSWORD:?}@portfolio-db:5432/portfolio_db
       SITE_URL: ${SITE_URL:?}
       DB_CONNECT_TIMEOUT_SECONDS: ${DB_CONNECT_TIMEOUT_SECONDS:-2}
+      # Empty keeps the admin panel switched off (docs/decisions/0007).
+      ADMIN_SECRET_KEY: ${ADMIN_SECRET_KEY:-}
     depends_on:
       portfolio-db:
         condition: service_healthy

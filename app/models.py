@@ -1,4 +1,4 @@
-"""Content tables for the public pages. Admin and CV-request tables arrive with their phases.
+"""Content tables for the public pages. CV-request tables arrive with their phase.
 
 Integrity rules live in the database (constraints), not only in application code, so they also hold for
 the future admin panel, scripts and manual SQL. Constraint names are explicit and predictable so that
@@ -7,7 +7,7 @@ migrations can alter them later.
 
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, DateTime, MetaData, String, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, MetaData, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 NAMING_CONVENTION = {
@@ -162,6 +162,43 @@ class Setting(Timestamped, Base):
 
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[str] = mapped_column(Text)
+
+
+class AdminUser(Timestamped, Base):
+    """The one admin account. The one-time-code secret is derived from totp_salt and a server key."""
+
+    __tablename__ = "admin_user"
+    __table_args__ = (CheckConstraint("id = 1", name="single_account"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    email: Mapped[str] = mapped_column(String(254))
+    password_hash: Mapped[str] = mapped_column(String(200))
+    totp_salt: Mapped[str] = mapped_column(String(64))
+    # The last time step a code was accepted for, so a code cannot be used twice.
+    totp_last_step: Mapped[int] = mapped_column(BigInteger, server_default="0")
+
+
+class AdminRecoveryCode(Base):
+    __tablename__ = "admin_recovery_code"
+
+    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+
+
+class AdminSession(Base):
+    __tablename__ = "admin_session"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    csrf_token: Mapped[str] = mapped_column(String(64))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class LoginAttempt(Base):
+    __tablename__ = "login_attempt"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    address: Mapped[str] = mapped_column(String(64), index=True)
+    attempted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class SeedRecord(Base):

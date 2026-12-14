@@ -53,6 +53,7 @@ From `/srv/portfolio`, with the wanted commit fetched: `scripts/build_image.sh <
 | `POSTGRES_PASSWORD` | database superuser: initialisation, backups, restores. Not given to the app |
 | `APP_DB_PASSWORD` | the app's role `portfolio_app` |
 | `DB_CONNECT_TIMEOUT_SECONDS` | optional, default 2 |
+| `ADMIN_SECRET_KEY` | new with milestone L1. 32 characters or more (`openssl rand -hex 32`). Empty or unset: `/admin` answers 404 |
 
 `compose.yml` builds `DATABASE_URL` from these; the image sets `APP_ENV=production`. `TEST_DATABASE_URL` is development/CI only and must never be set on the server. Both passwords take effect when the database volume is first created; changing them later also needs `ALTER ROLE ... PASSWORD` in the database. Anyone with Docker access can read container environments.
 
@@ -74,6 +75,24 @@ Conflicts and open items:
 2. Infra's free-space check before a restore is now also inside `deploy.sh`, for deploys and restores (above).
 3. Nothing else in the application or its scripts depends on public DNS or a publicly trusted certificate.
 
+## Admin panel: what Infra provides (accelerated launch, `docs/launch-plan.md`)
+Agreed with Infra on 2026-12-14: an admin panel with two-factor authentication is part of the first release.
+
+**With milestone L1 (login only)**
+- Add `ADMIN_SECRET_KEY` to `/srv/portfolio/.env` (mode 600). Treat it like the database passwords, and keep a copy where the owner keeps the recovery keys: after a restore onto a new server the same key is needed, otherwise the account must be set up again.
+- The owner creates the account on the server: `sudo docker exec -it portfolio-app python -m app.admin setup`. It prints the authenticator key and the recovery codes once, so it must be run by the owner, in a terminal that is not logged.
+- Caddy passes `/admin*` to the app unchanged (cookies, `Origin`, `Sec-Fetch-Site`, `Cache-Control: no-store`, `X-Robots-Tag`). HTTPS is required: the cookie is `Secure`. The app trusts the visitor address only from `172.30.0.2`; login throttling depends on it.
+- Optional extra protection, Infra's choice: allow `/admin*` only from the owner's address.
+- Server clock synchronised (NTP): one-time codes allow 30 seconds of drift.
+
+**Coming with milestone L3 (uploaded images), for planning now**
+- A named volume for media, mounted into `portfolio-app` (the rest of the container stays read-only). Planned name `portfolio_media`, external like `portfolio_db`, created by `deploy.sh`.
+- Backups must include that volume together with the database dump, and the restore drill must restore both. `deploy.sh --restore` restores only the database.
+- Request size limit at Caddy for `/admin*` (planned: 10 MB).
+- Disk: a few tens of MB.
+
+**Before public activation:** Infra's Caddyfile has no public portfolio front yet, by design. Adding it is the launch and waits for the release blockers.
+
 ## Legal pages
 Owner decision of 2026-12-12 (`decisions/0006`). The pages belong to Infra's Caddy; the app holds no legal text.
 
@@ -89,7 +108,7 @@ Without Caddy's pages all three end in a 404 from the app. That is expected in d
 **Keep fictional and real content apart.** Private qualification serves fictional files that contain `[PLACEHOLDER]`. Public mode must read different, real files and must never serve a file containing the marker; Infra's activation check should fail on it. Nothing real is ever committed to this repository.
 
 **Facts the real `/datenschutz` must state about this app** (re-read the code when one changes; the current release):
-- It sets no cookies and uses no analytics, tracking or advertising. It loads no fonts, scripts or other files from third parties. It has no accounts, no forms and no uploads; CV requests are not open. The contact address is shown as text.
+- It sets no cookies and uses no analytics, tracking or advertising. It loads no fonts, scripts or other files from third parties. Visitors have no accounts, forms or uploads, and there is no CV request. Only the owner has an account: logging in at `/admin` sets a strictly necessary session cookie, and the address of each login attempt is stored in the database until a successful login from it, or a later login attempt more than 15 minutes afterwards (it is also in backups). The contact address is shown as text.
 - The server processes the visitor's IP address to answer a request and records it, the time, the address requested and the result in its log. Purpose: delivering the site, finding faults, protecting it against misuse (Art. 6(1)(f) GDPR). The app logs to stdout; Caddy keeps its own access log. Both go through journald and are kept 14 days (Infra decision 0006). The notice must name the hosting provider and the server location (Infra's facts).
 - Links to GitHub, LinkedIn and other sites send the visitor away only when followed.
 - Controller, contact for privacy requests, recipients, whether providing data is required, rights (Arts. 15-21, 77) and the date are the owner's facts.
@@ -113,7 +132,9 @@ Changes since `f869a9f`, not yet qualified live:
 1. PR #7: `deploy.sh` creates `state/` and `backups/` private and refuses a deploy or restore without free disk (three times the database plus `MIN_FREE_MB`, default 500, checked on `backups/` and Docker's root directory). Full drill, including a refused restore on a nearly full disk if Infra wants it. Infra's own folders already exist with mode 700, so the creation branch will not run there.
 2. The legal pages change: footer links, `/privacy` redirect, no more `/privacy` page, `deploy.sh` verifies without `/privacy` (a redirect would end in 404 inside the container). Full drill because `deploy.sh` changed, plus the route checks above.
 
-Qualify the first commit that contains both, then record its SHA here.
+3. L1, admin login: new runtime dependency (`argon2-cffi`), migration `0003` (adds four tables), new variable in `compose.yml`, new cookie and routes. Full drill, then the route stage: `/admin` is 404 before setup, login works over HTTPS with the real visitor address in the log, and the sixth attempt is refused.
+
+Qualify the first commit that contains these, then record its SHA here. Later milestones (content editing, images) will need it again, so one drill on the launch candidate may replace intermediate ones.
 
 ## Do not expose the app publicly yet
 **No public launch** until the admin panel works (`decisions/0004`). Deploying on the VPS does not publish anything while Caddy keeps serving the placeholder: `deploy.sh` verifies the app from inside its container. Checking HTTPS and the visitor IP through Caddy needs a route that only the owner can reach (for example a temporary site block with an IP allow-list); Infra decides how, and removes it afterwards.

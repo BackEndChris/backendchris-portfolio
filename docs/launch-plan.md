@@ -1,0 +1,58 @@
+# Accelerated launch plan
+
+Owner decision, 2026-12-14: the site must be public much earlier than planned, so the admin panel starts now (the earlier "do not start the admin panel" instruction is superseded). Work runs independently of Infra's backup qualification. No live-server change and no public activation from this repository.
+
+This plan reorders the PRD roadmap for the first release. It does not change the architecture, the security model or the release gate (`decisions/0004`): nothing is public before the admin panel works.
+
+## What already exists (not rebuilt)
+Home, About, Projects, case-study and Contact pages in the approved white-and-grey design (M1.3); SEO, sitemap, security headers, Lighthouse 100 locally (M1.4); production image, Compose file, deploy, rollback and restore (M1.5); legal-page routing (`decisions/0006`); release check `python -m app.release`.
+
+## Launch scope (agreed with Infra, 2026-12-14)
+
+**Mandatory for the first release**
+- Admin panel with two-factor authentication.
+- Editable profile, profile image, project descriptions and website content.
+- The minimal white-and-grey design and a professional backend-developer presentation.
+- Projects shown with description, GitHub repository link and technology stack.
+- Responsive layout, accessibility and release validation.
+
+**Deferred until after launch**
+- CV requests (form, email, approval inbox, links, CSV export, settings page) and CV file upload.
+- Interactive project demos, Pokémon API and RouteWise integration. **Their portfolio entries stay**: description, stack, case study and GitHub link.
+
+**Also after launch** (not named in the agreement, proposed here): project screenshots, analytics, error tracking, CI deploy, publishing images to GHCR (needs separate approval).
+
+**Unfinished features are hidden, not shown disabled.** The "Request my CV" button and section are removed until the flow works; `demo_path` and `docs_url` are not displayed.
+
+## Milestones
+
+One branch and pull request each. Merging needs owner approval.
+
+### L1: Admin security foundation (branch `feat/admin-auth`)
+Acceptance criteria:
+1. `/admin` answers 404 unless `ADMIN_SECRET_KEY` is set and an account has been set up and confirmed with a code.
+2. The account is created only by a command run on the machine (`python -m app.admin setup`); no web registration or password reset.
+3. Login needs email, password and a TOTP or unused recovery code. A code works once. Failures give one message.
+4. More than 5 attempts from one address within 15 minutes are refused (429).
+5. Every admin page except the login page redirects to login without a valid session. A test walks all `/admin` routes, so later ones cannot be forgotten.
+6. State-changing requests are refused from another origin, and, when logged in, without the session's CSRF token.
+7. Session cookie: HttpOnly, Secure, SameSite=Strict, path `/admin`; ends after 1 hour idle or 12 hours. Logout ends it on the server.
+8. Admin responses are not cached or indexed. Public pages still set no cookie.
+9. Migration only adds tables; the previous image runs on the new schema.
+
+### L2: Content management
+Every text slot (from one list of keys, labels and required flags), skills with category order, experience, education, certifications, projects with case studies and ordering, contact links, SEO titles and descriptions. Validation with readable errors. Saved edits show on the public page at once.
+
+### L3: Images
+Upload, replace and remove the profile photo and share image: size limit, content check, re-encoding (strips metadata), a persistent media volume. Needs from Infra: the volume in backups, the request size limit, and requalification. 
+
+### L4: Launch readiness
+Release check covers the new data and the admin account; phone, tablet and desktop checks in a real browser; keyboard and contrast checks; README with screenshots; admin runbook; final handoff to Infra for requalification and activation.
+
+## Decisions and escalations
+- Admin authentication: `decisions/0007`.
+- New dependencies: `argon2-cffi` (L1, named by the PRD). L3 will need `python-multipart` (file uploads) and `Pillow` (re-encoding); approval is asked then.
+- Owner inputs for release, unchanged: real content, the legal-page facts, the Impressum question.
+
+## Results
+Recorded per milestone in its pull request and here when merged.
