@@ -52,6 +52,8 @@ L4 must re-verify authentication, session expiry, logout, recovery-code use, CSR
 ### L3: Images
 Upload, replace and remove the profile photo and share image: size limit, content check, re-encoding (strips metadata), a persistent media volume. Needs from Infra: the volume in backups, the request size limit, and requalification. 
 
+L3 notes: `decisions/0008`. Also in this milestone, from Infra's review (2026-12-14): expired login attempts are deleted by the app itself (at start and hourly) and left out of dumps, and the handoff no longer says Caddy keeps an access log.
+
 ### L4: Launch readiness
 Release check covers the new data and the admin account; phone, tablet and desktop checks in a real browser; keyboard and contrast checks; README with screenshots; admin runbook; final handoff to Infra for requalification and activation.
 

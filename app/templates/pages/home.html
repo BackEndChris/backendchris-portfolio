@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "macros.html" import prose, project_columns %}
 {% block main %}
-{% set has_photo = slots.photo and slots.photo.startswith("/static/") %}
+{% set has_photo = slots.photo and (slots.photo.startswith("/static/") or slots.photo.startswith("/media/")) %}
 {% set show_figure = has_photo or show_placeholders %}
 <section class="page grid items-center gap-10 py-10 lg:py-12{% if show_figure %} md:grid-cols-[38%_minmax(0,1fr)] md:gap-6 lg:items-start{% endif %}">
   {% if show_figure %}

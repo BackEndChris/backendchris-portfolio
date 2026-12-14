@@ -5,12 +5,12 @@ from typing import Annotated
 from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from app.models import KEY_PATTERN
 from app.seo import build_meta
-from app.services import content
+from app.services import content, media, slots
 from app.web import LEGAL_PRIVACY_PATH, SITE_NAME, render
 
 router = APIRouter(include_in_schema=False, default_response_class=HTMLResponse)
@@ -56,8 +56,15 @@ def _page(
     request: Request, site: _Site, template: str, *, page: str, title: str, description: str, **context
 ) -> HTMLResponse:
     """`title` and `description` are the defaults; content slots can override them."""
+    media_dir = request.app.state.settings.media_dir
+    # A picture whose file is gone (a restore without the volume) is treated as not set.
+    values = {
+        key: value
+        for key, value in site.slots.items()
+        if not (key in slots.IMAGE_KEYS and media.is_missing(media_dir, value))
+    }
     meta = build_meta(
-        site.slots,
+        values,
         site_url=request.app.state.settings.site_url,
         path=request.url.path,
         page=page,
@@ -70,7 +77,7 @@ def _page(
         request,
         template,
         {
-            "slots": site.slots,
+            "slots": values,
             "site_name": site.name,
             "meta": meta,
             # Production hides empty sections; elsewhere they are marked so the gap is visible.
@@ -193,6 +200,14 @@ def contact(request: Request, db: Db):
         title=f"Contact | {site.name}",
         description=f"How to contact {site.name_and_role}.",
     )
+
+
+@get_route("/media/{name}")
+def media_file(request: Request, name: str):
+    path = media.path_of(request.app.state.settings.media_dir, media.URL_PREFIX + name)
+    if path is None or not path.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(path, media_type="image/jpeg")
 
 
 @get_route("/privacy")

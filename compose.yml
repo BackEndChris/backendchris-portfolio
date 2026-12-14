@@ -20,6 +20,9 @@ services:
       portfolio-db:
         condition: service_healthy
     networks: [web, backend]
+    # Uploaded pictures: the only thing the app writes to disk.
+    volumes:
+      - media:/srv/app/media
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -67,3 +70,6 @@ volumes:
   dbdata:
     external: true # created once by the first deploy; Compose never deletes it
     name: ${DB_VOLUME:-portfolio_db}
+  media:
+    external: true # created by deploy.sh; back it up together with the database
+    name: ${MEDIA_VOLUME:-portfolio_media}

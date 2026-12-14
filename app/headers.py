@@ -36,7 +36,7 @@ def cache_control(path: str, query: bytes, status: int) -> str:
         # Only the exact current version may be kept for good. During a deploy or rollback a page can ask
         # for the other release's version and must not pin the wrong file under that address.
         return FOREVER if query == f"v={_VERSION}".encode() else "no-cache"
-    if path.startswith("/static/"):
+    if path.startswith(("/static/", "/media/")):
         return "public, max-age=86400"
     return "no-cache"  # may be stored, but is checked every time, so edited content shows at once
 

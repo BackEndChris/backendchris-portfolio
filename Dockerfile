@@ -29,6 +29,8 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 COPY content ./content
 COPY --from=styles /build/assets ./assets
+# The media volume takes this directory's owner when it is first used.
+RUN mkdir media && chown app:app media
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \

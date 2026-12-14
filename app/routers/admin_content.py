@@ -1,4 +1,4 @@
-"""Editing the public content. Every route is on `admin.protected`, so it needs a session and CSRF token."""
+"""Editing the public content. Every route is on a `protected_router()`: session and CSRF token needed."""
 
 from dataclasses import dataclass
 
@@ -9,11 +9,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models
-from app.routers.admin import Current, Form, protected
+from app.routers.admin import Current, Form, protected_router
 from app.routers.public import Db
 from app.services import content, slots
 from app.services.forms import Field, validate
 from app.web import render
+
+protected = protected_router()
 
 ORDER = Field("sort_order", "Order", "number", help="Lower numbers come first.")
 

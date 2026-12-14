@@ -23,4 +23,4 @@ Signed stateless cookies (cannot be revoked); storing the TOTP secret, plain or 
 ## Consequences
 - A new server variable, `ADMIN_SECRET_KEY`. Losing or changing it means running the setup command again.
 - An attacker can use up the attempts of their own address only; someone sharing the owner's address could delay a login by 15 minutes.
-- The app now keeps client addresses of login attempts for up to 24 hours, and sets a cookie for the owner only. The facts for the privacy notice are updated in `docs/infra-handoff.md`.
+- The app keeps the client address of each login attempt for the rate limit. The running app deletes attempts older than 15 minutes at start and every hour, so an address stays at most 75 minutes (longer only while the app is stopped; it is deleted at the next start). A successful login deletes its address's attempts at once. Database dumps leave the table's rows out (`pg_dump --exclude-table-data=login_attempt`). Failed logins are also written to the application log, with the address, and follow log retention (14 days). The app sets a cookie for the owner only. The facts for the privacy notice are in `docs/infra-handoff.md`.

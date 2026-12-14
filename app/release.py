@@ -20,7 +20,7 @@ from app import models
 from app.config import Settings, get_settings
 from app.main import create_app
 from app.routers.public import public_paths
-from app.services import content, slots
+from app.services import content, media, slots
 from app.web import is_email
 
 PLACEHOLDER_MARKER = "[PLACEHOLDER]"
@@ -85,16 +85,21 @@ def check_release(settings: Settings) -> list[str]:
     engine = app.state.engine
     try:
         with Session(engine) as session:
-            slots = content.get_slots(session)
+            content_slots = content.get_slots(session)
             projects = content.get_projects(session)
             paths = public_paths(projects)
         problems = [
-            f"missing content slot: {key}" for key in REQUIRED_SLOTS if not slots.get(key, "").strip()
+            f"missing content slot: {key}" for key in REQUIRED_SLOTS if not content_slots.get(key, "").strip()
         ]
         problems += [
             f"content slot {key} is not an email address"
             for key in EMAIL_SLOTS
-            if slots.get(key) and not is_email(slots[key])
+            if content_slots.get(key) and not is_email(content_slots[key])
+        ]
+        problems += [
+            f"the picture in content slot {key} is missing from the media directory"
+            for key in slots.IMAGE_KEYS
+            if content_slots.get(key) and media.is_missing(settings.media_dir, content_slots[key])
         ]
         if not projects:
             problems.append("no projects")

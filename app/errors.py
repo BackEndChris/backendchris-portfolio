@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 
 MESSAGES = {
     404: ("Page not found", "There is nothing at this address."),
+    413: ("Too large", "What you sent is too large. Go back and choose a smaller file."),
     503: ("Temporarily unavailable", "The site cannot load its content right now. Please try again shortly."),
     500: ("Something went wrong", "An unexpected error occurred. Please try again."),
 }

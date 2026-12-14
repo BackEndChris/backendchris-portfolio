@@ -2,6 +2,7 @@
 
 import re
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -23,6 +24,8 @@ class Settings(BaseSettings):
     site_url: str = "http://127.0.0.1:8000"
     # Enables the admin panel (with an account set up by `python -m app.admin setup`). Unset or empty: off.
     admin_secret_key: SecretStr | None = None
+    # Uploaded pictures. On the server this is the media volume (/srv/app/media).
+    media_dir: Path = Path("media")
 
     @field_validator("database_url")
     @classmethod

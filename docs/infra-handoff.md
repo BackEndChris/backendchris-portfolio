@@ -30,7 +30,7 @@ Status (2026-12-11): **application side merged and verified locally and in CI (M
 4. `/srv/portfolio/.env` from the template, `chmod 600`. Generate passwords on the server (`openssl rand -hex 32`); letters and digits only.
 5. Free resources: app 256 MB / 0.5 CPU, database 512 MB / 1 CPU (limits set in `compose.yml`; short-lived migration and check containers add up to another 256 MB during a deploy). Disk: each app image is about 275 MB (two must be kept: the ones named in `state/current` and `state/previous`), plus the Postgres image, build cache, up to five pre-deploy dumps and any database kept by a restore. `deploy.sh` refuses a deploy or restore unless the backup folder's and Docker's filesystems have three times the database plus 500 MB free (`MIN_FREE_MB`). Never run `docker image prune -a` or `docker system prune -a`: they delete the rollback image.
 6. Logs: the app writes to stdout and stderr only. Infra sends container logs to journald and keeps them 14 days (decision 0006), so nothing in this repository needs rotating. The privacy page's `privacy_log_retention` content must say the same period; it is owner-supplied content entered through the admin panel.
-7. Backups: `docker exec portfolio-portfolio-db-1 pg_dump -U postgres -Fc portfolio_db`, run as root (the backup job must be root, decision 0006) and copied off the server. Restore with `scripts/deploy.sh --restore <dump>`; it needs free disk for a second copy of the database. The dumps `deploy.sh` writes to `/srv/portfolio/backups/` stay on the same disk and are not backups.
+7. Backups: the database **and the media volume** `portfolio_media`, run as root and copied off the server; commands under "Milestone L3" below. Restore with `scripts/deploy.sh --restore <dump>`, then unpack the media; a restore needs free disk for a second copy of the database. The dumps `deploy.sh` writes to `/srv/portfolio/backups/` stay on the same disk and are not backups, and do not include pictures.
 8. Whether Cloudflare only resolves DNS or proxies traffic (affects client IPs and the privacy page). Infra's setup guide says "DNS only".
 
 ## Running the scripts as root
@@ -85,11 +85,25 @@ Agreed with Infra on 2026-12-14: an admin panel with two-factor authentication i
 - Optional extra protection, Infra's choice: allow `/admin*` only from the owner's address.
 - Server clock synchronised (NTP): one-time codes allow 30 seconds of drift.
 
-**Coming with milestone L3 (uploaded images), for planning now**
-- A named volume for media, mounted into `portfolio-app` (the rest of the container stays read-only). Planned name `portfolio_media`, external like `portfolio_db`, created by `deploy.sh`.
-- Backups must include that volume together with the database dump, and the restore drill must restore both. `deploy.sh --restore` restores only the database.
-- Request size limit at Caddy for `/admin*` (planned: 10 MB).
-- Disk: a few tens of MB.
+**Milestone L3 (uploaded images): final storage, permissions, backup and restore** (`decisions/0008`)
+- Volume `portfolio_media`, external, mounted read-write into `portfolio-app` at `/srv/app/media`. It is the only place the app writes; the rest of the container stays read-only. `scripts/deploy.sh` creates it when missing (any mode) and logs that it did.
+- Owner of the files: uid/gid `10001` (the app), files `0644`. Docker gives a new volume that owner from the image. Root reads it for backups.
+- Size: two pictures, normally under 1 MB together.
+- Request size at Caddy for `/admin*`: allow at least 10 MB (the app refuses more than 8 MB plus the form). Public paths need no upload.
+- **Backup** (root): the database dump first, then the volume, in the same run:
+  ```bash
+  docker exec portfolio-portfolio-db-1 pg_dump -U postgres -Fc --exclude-table-data=login_attempt portfolio_db > portfolio.dump
+  tar -C "$(docker volume inspect -f '{{.Mountpoint}}' portfolio_media)" -cf media.tar .
+  ```
+- **Restore** (root): `scripts/deploy.sh --restore <dump>` restores the database only. Then:
+  ```bash
+  m="$(docker volume inspect -f '{{.Mountpoint}}' portfolio_media)"
+  tar -C "$m" -xpf media.tar && chown -R 10001:10001 "$m"
+  ```
+  Files already in the volume may stay; only referenced ones are shown.
+- The restore check must show that the address in the `photo` and `seo_image` rows (when present) has a file.
+- **Change to Infra's backup job:** add the media volume, and add `--exclude-table-data=login_attempt` to its `pg_dump` so visitor addresses are not kept with backups. No scheduled cleanup is needed from Infra: the app deletes expired attempts itself.
+- Nothing from the earlier qualification needs migrating: no release before this one wrote pictures.
 
 **Before public activation:** Infra's Caddyfile has no public portfolio front yet, by design. Adding it is the launch and waits for the release blockers.
 
@@ -108,8 +122,8 @@ Without Caddy's pages all three end in a 404 from the app. That is expected in d
 **Keep fictional and real content apart.** Private qualification serves fictional files that contain `[PLACEHOLDER]`. Public mode must read different, real files and must never serve a file containing the marker; Infra's activation check should fail on it. Nothing real is ever committed to this repository.
 
 **Facts the real `/datenschutz` must state about this app** (re-read the code when one changes; the current release):
-- It sets no cookies and uses no analytics, tracking or advertising. It loads no fonts, scripts or other files from third parties. Visitors have no accounts, forms or uploads, and there is no CV request. Only the owner has an account: logging in at `/admin` sets a strictly necessary session cookie, and the address of each login attempt is stored in the database until a successful login from it, or a later login attempt more than 15 minutes afterwards (it is also in backups). The contact address is shown as text.
-- The server processes the visitor's IP address to answer a request and records it, the time, the address requested and the result in its log. Purpose: delivering the site, finding faults, protecting it against misuse (Art. 6(1)(f) GDPR). The app logs to stdout; Caddy keeps its own access log. Both go through journald and are kept 14 days (Infra decision 0006). The notice must name the hosting provider and the server location (Infra's facts).
+- It sets no cookies and uses no analytics, tracking or advertising. It loads no fonts, scripts or other files from third parties. Visitors have no accounts, forms or uploads, and there is no CV request. Only the owner has an account: logging in at `/admin` sets a strictly necessary session cookie, and the address of each login attempt is stored in the database for the rate limit and deleted within 75 minutes (at once after a successful login). Dumps must not contain it (below). The contact address is shown as text.
+- The server processes the visitor's IP address to answer a request. The app records it, with the time, the address requested and the result, in its request log; a failed admin login is logged with the address too. Caddy writes no access log (Infra, 2026-12-14). Purpose: delivering the site, finding faults, protecting it against misuse (Art. 6(1)(f) GDPR). The log goes to journald and is kept 14 days (Infra decision 0006). The notice must name the hosting provider and the server location (Infra's facts).
 - Links to GitHub, LinkedIn and other sites send the visitor away only when followed.
 - Controller, contact for privacy requests, recipients, whether providing data is required, rights (Arts. 15-21, 77) and the date are the owner's facts.
 
@@ -135,7 +149,7 @@ Changes since `f869a9f`, not yet qualified live:
 3. L1, admin login: new runtime dependency (`argon2-cffi`), migration `0003` (adds four tables), new variable in `compose.yml`, new cookie and routes. Full drill, then the route stage: `/admin` is 404 before setup, login works over HTTPS with the real visitor address in the log, and the sixth attempt is refused.
 
 4. L2, content editing: migration `0004` (adds the `certification` table), new admin routes, a new section on `/about`.
-5. L3, images (not built yet): new dependencies, a media volume, `compose.yml` and `deploy.sh` changes.
+5. L3, images: new dependencies (`Pillow`, `python-multipart`), the media volume, `compose.yml`, `Dockerfile` and `deploy.sh` changes, the hourly deletion of login attempts and dumps without them.
 
 **Owner decision, 2026-12-14:** no full drill per milestone. Run one consolidated qualification on the final launch candidate (the merged L4 commit): full drill including restore of database and media, then the route checks, admin login and the legal pages. Record its SHA here.
 
@@ -168,10 +182,10 @@ Before anything real is stored, remove the fictional data and database. In a roo
 ```bash
 cd /srv/portfolio
 docker compose --env-file .env --env-file state/release.env down
-docker volume rm portfolio_db
+docker volume rm portfolio_db portfolio_media
 rm -f backups/*.dump state/current state/previous state/release.env
 ```
-This removes both containers, the private network and the volume with every database in it, including any kept by a restore. Images, `.env` and `state/history.log` stay. The next `scripts/deploy.sh <sha> --init` starts with an empty database and the seed. Rehearsed by `scripts/rehearse_deploy.sh`. If the qualification passwords may have been seen, replace them in `.env` before that deploy: they take effect when the new volume is created.
+This removes both containers, the private network and both volumes (uploaded test pictures too) with every database in them, including any kept by a restore. Images, `.env` and `state/history.log` stay. The next `scripts/deploy.sh <sha> --init` starts with an empty database and the seed. Rehearsed by `scripts/rehearse_deploy.sh`. If the qualification passwords may have been seen, replace them in `.env` before that deploy: they take effect when the new volume is created.
 
 ## Not built yet
 A CI workflow that publishes images or deploys over SSH. Both need owner approval (publication, server credentials); until then deployment is run on the server by hand.

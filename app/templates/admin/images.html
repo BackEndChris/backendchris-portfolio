@@ -1,0 +1,30 @@
+{% extends "admin/layout.html" %}
+{% block title %}Photo and preview image{% endblock %}
+{% block content %}
+<div class="max-w-3xl">
+  <p><a href="/admin">Back</a></p>
+  <h1 class="mt-4">Photo and preview image</h1>
+  <p class="mt-4 text-muted">JPEG, PNG or WebP, up to {{ max_mb }} MB. The picture is cropped from the centre, and its hidden details, such as where it was taken, are removed.</p>
+  {% if saved %}<p class="mt-4 rounded-md border border-green-700 px-4 py-3 text-green-800" role="status">Saved.</p>{% endif %}
+  {% for which, spec, url, is_set in images %}
+  <section class="mt-8 border-t border-rule pt-8">
+    <h2>{{ spec.label }}</h2>
+    <p class="text-sm text-muted">Shown as {{ spec.size[0] }} × {{ spec.size[1] }}; at least {{ spec.minimum[0] }} × {{ spec.minimum[1] }}.</p>
+    {% if url %}<img src="{{ url }}" alt="Current {{ spec.label | lower }}" width="{{ spec.size[0] }}" height="{{ spec.size[1] }}" class="mt-4 h-auto w-full max-w-xs rounded-xl border border-rule">{% endif %}
+    {% if errors.get(which) %}<p class="mt-4 rounded-md border border-red-700 px-4 py-3 text-red-800" role="alert">{{ errors[which] }}</p>{% endif %}
+    <form method="post" action="/admin/images/{{ which }}" enctype="multipart/form-data" class="mt-4 space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="block font-semibold" for="image-{{ which }}">{{ "Replace with" if is_set else "Choose a file" }}</label>
+      <input class="field" id="image-{{ which }}" type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
+      <button class="button button-primary button-small cursor-pointer" type="submit">Upload</button>
+    </form>
+    {% if is_set %}
+    <form method="post" action="/admin/images/{{ which }}/remove" class="mt-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="button button-secondary button-small cursor-pointer" type="submit">Remove the {{ spec.label | lower }}</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

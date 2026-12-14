@@ -93,7 +93,7 @@ def isolated_settings(monkeypatch):
     TEST_DATABASE_URL from .env.
     """
     monkeypatch.setitem(Settings.model_config, "env_file", None)
-    for name in ("APP_ENV", "SITE_URL", "DB_CONNECT_TIMEOUT_SECONDS", "ADMIN_SECRET_KEY"):
+    for name in ("APP_ENV", "SITE_URL", "DB_CONNECT_TIMEOUT_SECONDS", "ADMIN_SECRET_KEY", "MEDIA_DIR"):
         monkeypatch.delenv(name, raising=False)
 
 
