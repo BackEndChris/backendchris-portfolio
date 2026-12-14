@@ -394,7 +394,7 @@ PY
 [ "$(status "$picture")" = 200 ] && http / | grep -q "src=\"$picture\"" || fail "the uploaded picture is not served"
 dc down >/dev/null 2>&1
 expect 0 --rollback "$PREV"
-expect 0 "$NEW"
+expect 0 --rollback "$NEW" # the database holds the newer rehearsal schema
 for _ in $(seq 1 30); do [ "$(status /ready)" = 200 ] && break; sleep 1; done
 [ "$(status "$picture")" = 200 ] || fail "the picture did not survive other releases and new containers"
 # The media backup and restore documented in docs/infra-handoff.md, through containers for Docker Desktop.
