@@ -71,6 +71,8 @@ jobs:
         run: bash scripts/smoke_dev.sh
       - name: Smoke-test the shipped image (no source mounts)
         run: bash scripts/smoke_image.sh
+      - name: Launch acceptance run against the image
+        run: python3 scripts/acceptance.py
       - name: Production Compose file is valid
         run: IMAGE_TAG=0000000 docker compose --env-file deploy/portfolio.env.example config -q
       - name: Two uncached builds contain the same files

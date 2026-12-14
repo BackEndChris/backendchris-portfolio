@@ -28,6 +28,7 @@ ATTEMPT_LIMIT = 5
 ATTEMPT_WINDOW = timedelta(minutes=15)
 # How often the app deletes attempts that left the window: an address is kept for 75 minutes at most.
 PURGE_INTERVAL = timedelta(hours=1)
+PURGE_RETRY = timedelta(minutes=1)  # after a failure, such as a database still starting
 SESSION_LIFETIME = timedelta(hours=12)
 SESSION_IDLE_LIMIT = timedelta(hours=1)
 

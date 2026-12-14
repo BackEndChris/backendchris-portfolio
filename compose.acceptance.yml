@@ -1,0 +1,11 @@
+# Test only, on top of compose.smoke.yml, used by scripts/acceptance.py: the shipped image with the admin
+# panel switched on and a media volume. The key is a throwaway value for a throwaway database.
+services:
+  app:
+    environment:
+      ADMIN_SECRET_KEY: acceptance-only-not-a-secret-0123456789
+    volumes:
+      - media:/srv/app/media
+
+volumes:
+  media:

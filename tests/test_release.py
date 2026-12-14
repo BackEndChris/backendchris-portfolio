@@ -8,6 +8,7 @@ from app import models, release
 from app.config import Settings, get_settings
 from app.release import REQUIRED_SLOTS, check_release
 from app.seed import DEFAULT_SEED_FILE, load_seed_file, run_seed
+from app.services import auth
 
 # Obviously artificial test data; nothing here describes a real person.
 READY = {key: f"Test value for {key}" for key in REQUIRED_SLOTS} | {
@@ -15,10 +16,17 @@ READY = {key: f"Test value for {key}" for key in REQUIRED_SLOTS} | {
     "contact_email": "contact@example.com",
 }
 
+KEY = "test-key-" * 4
+
 
 @pytest.fixture
 def settings(test_database_url):
-    return Settings(database_url=test_database_url)
+    return Settings(database_url=test_database_url, admin_secret_key=KEY)
+
+
+def set_up_account(db) -> None:
+    with Session(db) as s:
+        auth.create_account(s, email="owner@example.com", password="x" * 12, totp_salt="0" * 32, used_step=0)
 
 
 @pytest.fixture
@@ -27,6 +35,7 @@ def ready_db(db):
     with Session(db) as s, s.begin():
         s.add_all(models.ContentSlot(key=key, value=value) for key, value in READY.items())
         s.add(models.Project(slug="demo", title="Demo", summary="A summary", problem="A problem"))
+    set_up_account(db)
     return db
 
 
@@ -39,6 +48,14 @@ def test_every_mandatory_slot_is_required(ready_db, settings, key):
     with Session(ready_db) as s, s.begin():
         s.delete(s.get(models.ContentSlot, key))
     assert f"missing content slot: {key}" in check_release(settings)
+
+
+def test_the_owner_must_be_able_to_manage_the_site(ready_db, settings):
+    with Session(ready_db) as s, s.begin():
+        auth.delete_account(s)
+    assert check_release(settings) == ["no admin account: run python -m app.admin setup"]
+    without_key = settings.model_copy(update={"admin_secret_key": None})
+    assert "the admin panel is off: ADMIN_SECRET_KEY is not set" in check_release(without_key)
 
 
 def test_at_least_one_project_is_required(ready_db, settings):
@@ -88,6 +105,7 @@ def test_committed_seed_content_is_not_releasable(db, settings):
 
 def test_cli_exit_code(db, test_database_url, monkeypatch, capsys):
     monkeypatch.setenv("DATABASE_URL", test_database_url)
+    monkeypatch.setenv("ADMIN_SECRET_KEY", KEY)
     get_settings.cache_clear()
     try:
         assert release.main() == 1
@@ -95,6 +113,7 @@ def test_cli_exit_code(db, test_database_url, monkeypatch, capsys):
         with Session(db) as s, s.begin():
             s.add_all(models.ContentSlot(key=key, value=value) for key, value in READY.items())
             s.add(models.Project(slug="demo", title="Demo", summary="A summary"))
+        set_up_account(db)
         assert release.main() == 0
     finally:
         get_settings.cache_clear()
