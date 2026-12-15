@@ -18,6 +18,10 @@ class Meta:
     image: str
     image_alt: str
     site_name: str
+    lang: str = "en"
+    locale: str = "en_US"
+    noindex: bool = False
+    alternates: tuple[tuple[str, str], ...] = ()  # (hreflang, address): both languages, only when both exist
 
 
 def build_meta(
@@ -30,6 +34,9 @@ def build_meta(
     description: str,
     name: str,
     role: str,
+    lang: str = "en",
+    alternates: dict[str, str] | None = None,
+    noindex: bool = False,
 ) -> Meta:
     def chosen(key: str, default: str) -> str:
         return slots.get(key, "").strip() or default
@@ -44,4 +51,8 @@ def build_meta(
         image=site_url + image,
         image_alt=f"{name}, {role}" if role else name,
         site_name=name,
+        lang=lang,
+        locale="de_DE" if lang == "de" else "en_US",
+        noindex=noindex,
+        alternates=tuple((alternates or {}).items()),
     )

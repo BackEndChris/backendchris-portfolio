@@ -10,7 +10,8 @@ The personal portfolio site for `backendchris.dev`: a server-rendered FastAPI ap
 
 ## What it does
 - Public pages: home, about, projects with case studies, contact. No JavaScript, no visitor cookies, no third-party requests.
-- Admin panel: every text, skill, position, course, certificate and project is editable, plus profile photo and link preview image.
+- English and German (`/de/...`): the language switch keeps the page; German text is written in the panel, never machine-translated ([decision](docs/decisions/0009-bilingual-site.md)).
+- Admin panel (English): every text, skill, position, course, certificate and project is editable, plus profile photo and link preview image.
 - Login with password and authenticator or recovery code; rate limiting, CSRF and same-origin checks, server-side sessions.
 - Uploaded pictures are checked by content, size-limited and re-encoded without metadata.
 - Deploy script with backup, migration, verification and automatic return to the previous release.

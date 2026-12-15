@@ -7,22 +7,24 @@ from fastapi import FastAPI, Request, Response
 from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
+from app import i18n
 from app.headers import SECURITY_HEADERS
 from app.web import render
 
 logger = logging.getLogger(__name__)
 
-MESSAGES = {
-    404: ("Page not found", "There is nothing at this address."),
-    413: ("Too large", "What you sent is too large. Go back and choose a smaller file."),
-    503: ("Temporarily unavailable", "The site cannot load its content right now. Please try again shortly."),
-    500: ("Something went wrong", "An unexpected error occurred. Please try again."),
-}
+KNOWN = (404, 413, 500, 503)  # the others get the general message
 
 
 def _error_page(request: Request, status_code: int, headers: dict | None = None):
-    title, message = MESSAGES.get(status_code, ("Request not possible", "This request cannot be handled."))
-    response = render(request, "pages/error.html", {"title": title, "message": message}, status_code)
+    lang = i18n.lang_of(request.scope["path"])
+    name = str(status_code) if status_code in KNOWN else "other"
+    context = {
+        "title": i18n.t(lang, f"error.{name}.title"),
+        "message": i18n.t(lang, f"error.{name}.message"),
+        "switch": {"en": "/", "de": "/de"},  # the same page may not exist in the other language
+    }
+    response = render(request, "pages/error.html", context, status_code)
     response.headers.update(headers or {})
     return response
 

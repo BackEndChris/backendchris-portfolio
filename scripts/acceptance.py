@@ -368,6 +368,46 @@ def run() -> str:
     check(status == 0, f"the release check fails after all placeholders were replaced: {report}")
     passed("with made-up content and an account the release check passes")
 
+    # German (L5): each language shows its own text, a new English-only entry changes nothing in German,
+    # and the release check turns the missing translation into a to-do list.
+    en_home, de_home = visitor.get("/")[1], visitor.get("/de")[1]
+    check('<html lang="en">' in en_home and '<html lang="de">' in de_home, "page languages")
+    check(">Example text headline<" in en_home and ">Example text headline<" not in de_home, "headline leaks")
+    check(
+        ">Example text headline de<" in de_home and ">Example text headline de<" not in en_home, "no German"
+    )
+    check('hreflang="de" href="' + SITE + '/de"' in en_home, "no hreflang on the home page")
+    check("Mär 2020" in visitor.get("/de/about")[1], "German dates")
+    check("Meine Projekte ansehen" in de_home and "View my projects" not in de_home, "interface language")
+    passed("English and German pages show their own text, language attributes and hreflang")
+
+    german_before = {
+        path: visitor.get(path)[1] for path in ("/de", "/de/about", "/de/projects", "/de/contact")
+    }
+    status, _, _ = owner.post(
+        "/admin/projects/new",
+        {"csrf_token": owner.csrf, "slug": "english-only", "title": "English Only",
+         "summary": "Only in English", "problem": "A problem"},
+    )  # fmt: skip
+    check(status == 303, f"creating the English-only project gave {status}")
+    check(visitor.get("/projects/english-only")[0] == 200, "the English page is missing")
+    check(visitor.get("/de/projects/english-only")[0] == 404, "a German page exists without German text")
+    for path, html in german_before.items():
+        check(visitor.get(path)[1] == html, f"adding English content changed the German page {path}")
+    status, report = release_check()
+    check(status == 1 and "no German text yet: project:english-only" in report, f"release check: {report}")
+    status, _, _ = owner.post(
+        "/admin/projects/english-only",
+        {"csrf_token": owner.csrf, "title": "English Only", "summary": "Only in English",
+         "problem": "A problem", "summary_de": "Nur Deutsch-Test", "problem_de": "Ein Problem"},
+    )  # fmt: skip
+    check(status == 303, f"saving the German text gave {status}")
+    check(visitor.get("/de/projects/english-only")[0] == 200, "the German page did not appear")
+    check("Only in English" in visitor.get("/projects/english-only")[1], "English changed by German edit")
+    check(release_check()[0] == 0, f"release check after translating: {release_check()[1]}")
+    owner.post("/admin/projects/english-only/delete", {"csrf_token": owner.csrf})
+    passed("a new English-only entry leaves German untouched until translated; the release check lists it")
+
     check(owner.upload("photo", png(900, 1000, (90, 110, 140)))[0] == 303, "photo upload failed")
     first = re.search(r"/media/photo-[0-9a-f]{64}\.jpg", visitor.get("/")[1]).group(0)
     check(owner.upload("photo", b"not a picture")[0] == 422 and visitor.get(first)[0] == 200, "bad upload")

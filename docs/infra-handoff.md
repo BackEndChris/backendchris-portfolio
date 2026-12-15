@@ -125,6 +125,27 @@ Owner decision of 2026-12-12 (`decisions/0006`). The pages belong to Infra's Cad
 
 When the app starts processing data differently, this list changes in the same pull request and Infra updates the notice before that release goes live.
 
+## German site (milestone L5)
+
+Owner decision of 2026-12-15 (`decisions/0009`). Everything below is for the release that contains migration `0005`; it is deployed like any other release (`scripts/deploy.sh <sha>`, with the usual backup first).
+
+**Routing.** No Caddy change is needed: `/de` and everything under it go to the app like any other path. The app answers these new addresses (all `GET`/`HEAD`):
+
+| Request | Result |
+|---|---|
+| `/de`, `/de/about`, `/de/projects`, `/de/projects/<slug>`, `/de/contact` | `200` HTML in German, `Content-Language: de`, same headers and no cookies as the English pages; a project that is not translated yet is `404` |
+| `/de/` (trailing slash) | `308` to `/de` |
+| `/de/impressum`, `/de/datenschutz` | `308` to `/impressum`, `/datenschutz`, which stay Caddy's German-only pages (Infra's routes unchanged) |
+| `/sitemap.xml` | lists English pages and the German pages that are complete, with `xhtml:link` alternates |
+
+**Not changed:** the privacy-notice facts (no cookie, no language detection, no new data, no third parties), environment variables, volumes, ports, image build, the old English addresses.
+
+**Database.** Migration `0005` adds NOT NULL columns with an empty default to five tables and rewrites nothing; it is quick and backward compatible: the previous image runs on the new schema, so a rollback needs no downgrade. German single texts are new `content_slot` rows. Existing rows, the admin account, sessions, login attempts and the media volume are untouched. The first deployment shows no German content; German is written in the panel afterwards.
+
+**Do not run on the live server** (they are for disposable data only): `python -m app.seed replace`, any reset or `--init` of the database or volumes, `scripts/rehearse_deploy.sh`, `scripts/acceptance.py`.
+
+**Targeted checks after the deployment** (no new full qualification): `/ready` is 200; the English pages and addresses answer as before; `/de` answers 200 with `<html lang="de">` once German content exists (before that it shows English text marked `lang="en"` and `noindex`); `/de/` is 308; `/de/impressum` is 308 to `/impressum`; the admin login and a saved edit still work; `python -m app.release` lists the German texts still missing (that list is the owner's to-do until the public launch).
+
 ## Qualification of the launch candidate
 
 Owner decision, 2026-12-14: one consolidated qualification, on the final launch candidate (the merged L4 commit; the owner relays its SHA with its CI result), instead of one per milestone. It is the **full drill**, because since `f869a9f` there are new dependencies, migrations `0003` and `0004`, a new volume, a new variable, changes to `compose.yml`, `Dockerfile` and `deploy.sh`, new routes and new logging.

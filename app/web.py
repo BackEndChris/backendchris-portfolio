@@ -3,11 +3,16 @@
 import hashlib
 import re
 from datetime import date
+from functools import partial
 from pathlib import Path
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from jinja2 import pass_context
+from markupsafe import Markup
+
+from app import i18n
 
 APP_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = APP_DIR.parent / "assets"
@@ -43,8 +48,18 @@ def current_year() -> int:
     return date.today().year
 
 
-def month_year(value) -> str:
-    return value.strftime("%b %Y")
+@pass_context
+def month_year(context, value) -> str:
+    return i18n.month_year(value, context.get("lang", "en"))
+
+
+def is_fallback(shown, key: str) -> bool:
+    return key in getattr(shown, "fallback", ())
+
+
+def fallback_attr(shown, key: str) -> Markup:
+    """' lang="en"' for a text that is shown in English on a German page, so screen readers pronounce it."""
+    return Markup(' lang="en"') if key in getattr(shown, "fallback", ()) else Markup("")
 
 
 def asset_version() -> str:
@@ -65,4 +80,18 @@ templates.env.globals.update(
 
 
 def render(request: Request, name: str, context: dict | None = None, status_code: int = 200) -> HTMLResponse:
-    return templates.TemplateResponse(request, name, context or {}, status_code=status_code)
+    """The admin panel is English only; every other page follows the language in its address."""
+    path = request.scope["path"]
+    lang = "en" if name.startswith("admin/") else i18n.lang_of(path)
+    language = {
+        "lang": lang,
+        "t": partial(i18n.t, lang),
+        "u": lambda address: i18n.with_prefix(address, lang),  # an address in this page's language
+        "path_en": i18n.without_prefix(path),
+        "fl": fallback_attr,
+        "fb": is_fallback,
+    }
+    response = templates.TemplateResponse(request, name, language | (context or {}), status_code=status_code)
+    if not name.startswith("admin/"):
+        response.headers["Content-Language"] = lang
+    return response

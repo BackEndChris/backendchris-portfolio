@@ -1,6 +1,6 @@
 """Editing the public content. Every route is on a `protected_router()`: session and CSRF token needed."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 from app import models
 from app.routers.admin import Current, Form, protected_router
 from app.routers.public import Db
-from app.services import content, slots
-from app.services.forms import Field, validate
+from app.services import content, slots, translation
+from app.services.forms import Field, bilingual, validate
 from app.web import render
 
 protected = protected_router()
@@ -41,13 +41,26 @@ KINDS = {
         "Projects",
         "project",
         (
-            Field("title", "Title", required=True),
-            Field("summary", "Short description", "text", required=True, max_length=600),
+            Field(
+                "title",
+                "Title",
+                required=True,
+                translate=True,
+                de_help="Only if the German title differs. Empty: the English title is used.",
+            ),
+            Field("summary", "Short description", "text", required=True, max_length=600, translate=True),
             Field("stack", "Technology stack", max_length=600, help="Separate with commas."),
             Field("github_url", "GitHub repository", "url", max_length=300),
             Field("external_url", "Website", "url", max_length=300),
             *(
-                Field(name, label, "text", max_length=20_000, help="Case study. Empty sections are hidden.")
+                Field(
+                    name,
+                    label,
+                    "text",
+                    max_length=20_000,
+                    help="Case study. Empty sections are hidden.",
+                    translate=True,
+                )
                 for name, label in content.CASE_STUDY_SECTIONS
             ),
             ORDER,
@@ -61,7 +74,14 @@ KINDS = {
         "skill",
         (
             Field("name", "Skill", required=True, max_length=100),
-            Field("category", "Category", required=True, max_length=100),
+            Field(
+                "category",
+                "Category",
+                required=True,
+                max_length=100,
+                translate=True,
+                de_help="One German name per category: write it on any skill in it.",
+            ),
             Field("sort_order", "Order", "number", help="A category is placed by its lowest number."),
         ),
         "name",
@@ -72,10 +92,10 @@ KINDS = {
         "Experience",
         "position",
         (
-            Field("title", "Job title", required=True),
+            Field("title", "Job title", required=True, translate=True),
             Field("org", "Organisation", required=True),
             *DATES,
-            Field("description", "Description", "text", max_length=5000),
+            Field("description", "Description", "text", max_length=5000, translate=True),
             ORDER,
         ),
         "title",
@@ -86,7 +106,7 @@ KINDS = {
         "Education",
         "course or degree",
         (
-            Field("title", "Degree or course", required=True),
+            Field("title", "Degree or course", required=True, translate=True),
             Field("school", "School", required=True),
             *DATES,
             ORDER,
@@ -99,7 +119,13 @@ KINDS = {
         "Certifications",
         "certification",
         (
-            Field("title", "Certificate", required=True),
+            Field(
+                "title",
+                "Certificate",
+                required=True,
+                translate=True,
+                de_help="Only if the German name differs. Empty: the English name is used.",
+            ),
             Field("issuer", "Issued by", required=True),
             Field("issued_date", "Date issued", "date"),
             Field("url", "Verification address", "url", max_length=300),
@@ -109,6 +135,7 @@ KINDS = {
         "issuer",
     ),
 }
+KINDS = {name: replace(kind, fields=bilingual(kind.fields)) for name, kind in KINDS.items()}
 SLUG = Field("slug", "Address", "slug", required=True, max_length=64, help="/projects/… Cannot be changed.")
 
 
@@ -155,8 +182,8 @@ def _form_page(request: Request, session, *, title, fields, values, errors=None,
 
 def _slot_fields(db: Session, group: str) -> tuple[str, tuple[Field, ...]]:
     if group == "text":
-        return "Profile and site text", slots.PROFILE
-    return "Search and link previews", slots.seo_fields(content.get_projects(db))
+        return "Profile and site text", bilingual(slots.PROFILE)
+    return "Search and link previews", bilingual(slots.seo_fields(content.get_projects(db)))
 
 
 def _slot_page(request: Request, db: Session, session, group: str):
@@ -212,9 +239,24 @@ def item_list(request: Request, db: Db, session: Current, name: str):
     kind = _kind(name)
     order = [kind.model.sort_order]
     order.append(kind.model.slug if kind.model is models.Project else kind.model.id)
+    rows = list(db.scalars(select(kind.model).order_by(*order)))
+    named = {
+        s.category
+        for s in rows
+        if kind.model is models.Skill
+        and content.german_category([r for r in rows if r.category == s.category])
+    }
     items = [
-        (_identity(item), getattr(item, kind.label), getattr(item, kind.detail), item.sort_order)
-        for item in db.scalars(select(kind.model).order_by(*order))
+        (
+            _identity(item),
+            getattr(item, kind.label),
+            getattr(item, kind.detail),
+            item.sort_order,
+            ("complete" if item.category in named else "pending")
+            if kind.model is models.Skill
+            else translation.status(item),
+        )
+        for item in rows
     ]
     context = {"csrf_token": session.csrf_token, "name": name, "kind": kind, "items": items}
     return render(request, "admin/list.html", context)
@@ -232,6 +274,19 @@ def _conflicts(db: Session, kind: Kind, values: dict, item) -> dict[str, str]:
     if kind.model is models.Project and item is None and db.get(models.Project, values.get("slug", "")):
         errors["slug"] = "Another project has this address."
     if kind.model is models.Skill:
+        german = values.get("category_de")
+        if german and "category" in values:
+            named = db.scalars(
+                select(models.Skill.category_de).where(
+                    models.Skill.category == values["category"],
+                    models.Skill.category_de != "",
+                    models.Skill.id != (item.id if item is not None else 0),
+                )
+            ).all()
+            if any(other != german for other in named):
+                errors["category_de"] = (
+                    f"Skills in this category already use “{named[0]}” as the German name."
+                )
         same = db.scalar(
             select(models.Skill).where(
                 models.Skill.category == values.get("category"), models.Skill.name == values.get("name")
@@ -246,7 +301,8 @@ def _save_item(request: Request, db: Session, session, form: dict, name: str, id
     kind = _kind(name)
     item = None if ident is None else _item(db, kind, ident)
     fields = _fields_for(kind, item is None)
-    values, errors = validate(fields, form)
+    # A German field the request did not send is left alone, so English edits can never clear German.
+    values, errors = validate(tuple(f for f in fields if not f.lang or f.name in form), form)
     errors = errors or _conflicts(db, kind, values, item)
     if not errors:
         if item is None:
@@ -325,7 +381,8 @@ def delete_item(db: Db, session: Current, name: str, ident: str):
     kind = _kind(name)
     item = _item(db, kind, ident)
     if kind.model is models.Project:
-        keys = [f"seo_project_{item.slug}_title", f"seo_project_{item.slug}_description"]
+        stems = [f"seo_project_{item.slug}_title", f"seo_project_{item.slug}_description"]
+        keys = stems + [f"{stem}_de" for stem in stems]
         db.execute(delete(models.ContentSlot).where(models.ContentSlot.key.in_(keys)))
     db.delete(item)
     db.commit()

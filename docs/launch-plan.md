@@ -71,6 +71,21 @@ Results (verified locally; CI in the pull request):
 - Fixed: the release check did not require an admin account; a failed cleanup of login attempts waited an hour to retry; the two file inputs had the same label.
 - Not done: screen-reader testing, other browser engines, real phones, Lighthouse on the new pages or over HTTPS.
 
+### L5: English and German (branch `feat/i18n`; approved 2026-12-15, decision `decisions/0009`)
+
+Acceptance criteria (written before implementing):
+1. English addresses and pages are unchanged apart from the language switch and language metadata (diff of rendered English pages against `main`).
+2. German pages exist at `/de`, `/de/about`, `/de/projects`, `/de/projects/<slug>`, `/de/contact`; `/de/` redirects to `/de`; `/de/impressum` and `/de/datenschutz` redirect to the unchanged German-only legal pages.
+3. Every visitor-visible text (navigation, buttons, headings, labels, accessibility labels, empty states, error pages, dates, default titles and descriptions) is localised; the admin panel stays English.
+4. Switching language keeps the page; a project without a German page leads to the German project list.
+5. `lang`, `Content-Language`, canonical, reciprocal `hreflang` (with `x-default`) and `og:locale` are correct; the sitemap lists both languages with alternates.
+6. Missing German: a text with English but no German is shown in English, marked `lang="en"`, and its German page is `noindex` and out of hreflang and sitemap. An entry with no German text at all is left out of the German site (a project page is a 404). Adding English content therefore never changes a published German page. Empty optional English fields need no German; a project or certificate title and search texts are optional German overrides.
+7. Editing one language never changes or clears the other, in the panel or by the seed; German-only text is never shown.
+8. Migration `0005` only adds NOT NULL columns with an empty default: the previous image runs on the new schema, all content, the admin account, sessions, media and identifiers are kept, rollback needs no downgrade.
+9. The release check requires complete German (every gap listed by name) and renders every English and German page.
+10. No cookies, language detection, third-party requests or new dependencies; same headers on `/de`.
+11. Verified on isolated data only: upgrade from `8936d89` with edited content, rollback to it, redeploy, restore. The live database is not touched.
+
 ## Decisions and escalations
 - Admin authentication: `decisions/0007`.
 - New dependencies: `argon2-cffi` (L1, named by the PRD). L3 will need `python-multipart` (file uploads) and `Pillow` (re-encoding); approval is asked then.
