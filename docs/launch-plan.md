@@ -86,6 +86,15 @@ Acceptance criteria (written before implementing):
 10. No cookies, language detection, third-party requests or new dependencies; same headers on `/de`.
 11. Verified on isolated data only: upgrade from `8936d89` with edited content, rollback to it, redeploy, restore. The live database is not touched.
 
+Results of L5 (verified locally; CI in pull request 13):
+- Tests: 418 pass. `scripts/acceptance.py`: 15 cases, 122 field values (German ones included) traced to public pages; a new English-only project leaves every German page byte-identical until translated. `scripts/smoke_image.sh`: 9 PASS. gitleaks, `uv lock --check`, ruff clean.
+- English pages compared with `main`: only the language switch, `og:locale`, a wrapping class on the navigation and the sitemap namespace differ.
+- No false missing-translation warnings: the same text in both languages, shared fields (skill names, organisations, schools, links, email), empty optional fields and German overrides never produce a gap (`tests/test_bilingual.py`). Only blank German counts as missing.
+- Partial pages: German page `noindex`, no hreflang on either language, absent from the sitemap, English parts marked `lang="en"`; pending entries are a German 404 and absent from German lists and sitemap (tests and the browser run on the kept acceptance stack).
+- Headless Chrome 375/768/1280 px, 57 page/width checks plus keyboard walks on 19 pages: public German pages (home with 60-letter German words, about, projects, case study, partly translated case study, contact, 404), an English-only project, and the bilingual admin forms. No horizontal scroll, contrast failure, missing label, alt text or heading skip, broken image, or third-party request. The language switcher wraps to its own line at 375 px. Only finding: text links 21 px high, spaced apart, as in L4 (WCAG 2.2 criterion 2.5.8 allows). The keyboard walk reports fewer stops on the date forms because a date field takes several Tab presses, as in L4.
+- Rollback: `scripts/rehearse_deploy.sh` now writes German text after the upgrade, rolls back to the previous release (the 8936d89 image in CI), checks it serves every English page and that German text and an English edit made meanwhile are intact, then redeploys the L5 release and checks both again (Needs remote CI; the local run is blocked while a Docker network named `web` holds 172.30.0.0/24).
+- Not done: screen-reader testing, other browser engines, real phones.
+
 ## Decisions and escalations
 - Admin authentication: `decisions/0007`.
 - New dependencies: `argon2-cffi` (L1, named by the PRD). L3 will need `python-multipart` (file uploads) and `Pillow` (re-encoding); approval is asked then.

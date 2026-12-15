@@ -210,6 +210,25 @@ http / | grep -q "Edited by the owner" || fail "German edit changed the English 
 edited="$(content)" # German text is part of the content from here on
 pass "upgrade: German text is stored and served beside the English one"
 
+# --- the owner's path: German written after the upgrade, then back to the old release and forward again ----------
+expect 0 --rollback "$PREV"
+[ "$(running)" = "$PREV" ] || fail "rollback to the previous release failed"
+for path in / /about /projects /projects/pokemon /contact; do
+  [ "$(status $path)" = 200 ] || fail "the previous release does not serve $path on the L5 schema"
+done
+http / | grep -q "Edited by the owner" || fail "the previous release lost the English edit"
+[ "$(status /de)" = 404 ] || fail "the previous release should not know /de"
+[ "$(content)" = "$edited" ] || fail "rollback changed content"
+sql "UPDATE content_slot SET value='Edited by the owner, while rolled back' WHERE key='headline'"
+expect 0 "$NEW"
+[ "$(running)" = "$NEW" ] || fail "redeploying the L5 release failed"
+http /de | grep -q "Vom Besitzer bearbeitet" || fail "German text lost after rollback and redeploy"
+http / | grep -q "while rolled back" || fail "English edit made while rolled back was lost"
+[ "$(sql "SELECT summary_de FROM project WHERE slug='pokemon'")" = "Deutsche Zusammenfassung" ] ||
+  fail "German project text lost after rollback and redeploy"
+sql "UPDATE content_slot SET value='Edited by the owner' WHERE key='headline'"
+pass "German text written after the upgrade survives a rollback to the previous release and a redeploy"
+
 curl -s -H "X-Forwarded-For: 203.0.113.9" "http://127.0.0.1:18080/about?via=caddy" >/dev/null
 docker run --rm --network $WEB_NETWORK "$IMAGE_REPO:$NEW" python -c \
   'import urllib.request as u; u.urlopen(u.Request("http://portfolio-app:8000/about?via=other", headers={"X-Forwarded-For": "203.0.113.9"}))'

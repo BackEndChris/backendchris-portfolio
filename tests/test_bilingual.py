@@ -12,7 +12,7 @@ from app import i18n, models
 from app.config import Settings
 from app.main import create_app
 from app.seed import DEFAULT_SEED_FILE, load_seed_file, run_seed
-from app.services import content
+from app.services import content, translation
 
 SITE = "https://example.test"
 SLOT_KEYS = ("role", "headline", "intro", "bio", "projects_intro")
@@ -328,3 +328,59 @@ def test_seeding_again_never_changes_german_content(site):
     before = client.get("/de/projects/pokemon").text
     run_seed(db, load_seed_file(DEFAULT_SEED_FILE))
     assert client.get("/de/projects/pokemon").text == before
+
+
+# --- no false "missing translation" warnings ---------------------------------------------------------------
+
+
+def test_the_same_text_in_both_languages_counts_as_translated(site):
+    """Proper names and technical terms are written once in each language; nothing compares them."""
+    client, db = site
+    change(db, lambda s: setattr(s.get(models.Project, "pokemon"), "summary_de", "Pokémon API"))
+    change(db, lambda s: setattr(s.get(models.Project, "pokemon"), "summary", "Pokémon API"))
+    page = client.get("/de/projects/pokemon").text
+    assert alternates(page) and 'name="robots"' not in head(page)
+    with Session(db) as s:
+        assert translation.release_problems(content.get_slots(s), content.get_projects(s)) == []
+
+
+def test_shared_fields_and_empty_optional_fields_need_no_german(db):
+    """Skill names, organisations, schools, links and intentionally empty fields never ask for German."""
+    with Session(db) as s, s.begin():
+        s.add_all(
+            [
+                models.Skill(name="PostgreSQL", category="Data", category_de="Daten"),
+                models.Skill(name="FastAPI", category="Data"),
+                models.Experience(
+                    title="Dev", org="Acme GmbH", start_date=date(2020, 1, 1), title_de="Entw."
+                ),
+                models.Education(
+                    title="BSc", school="Uni Wien", start_date=date(2016, 9, 1), title_de="Bachelor"
+                ),
+                models.Certification(title="AWS Cloud Practitioner", issuer="Amazon"),
+                models.Project(
+                    slug="p", title="P", summary="S", summary_de="Z", github_url="https://example.com/p"
+                ),
+            ]
+        )
+        s.add(models.ContentSlot(key="linkedin_url", value="https://example.com/in"))  # shared
+        s.add(models.ContentSlot(key="contact_email", value="a@example.com"))  # shared
+    with Session(db) as s:
+        entries = [
+            *s.scalars(select(models.Skill)),
+            *s.scalars(select(models.Experience)),
+            *s.scalars(select(models.Education)),
+            *s.scalars(select(models.Certification)),
+            *content.get_projects(s),
+        ]
+        slots_now = content.get_slots(s)
+    assert translation.release_problems(slots_now, entries) == []
+    # an English description left empty needs no German description, even next to a German title
+    assert translation.gaps(entries[2]) == [] and translation.status(entries[2]) == "complete"
+
+
+def test_only_blank_german_is_missing(db):
+    with Session(db) as s, s.begin():
+        s.add(models.Project(slug="p", title="P", summary="S", summary_de="   "))
+    with Session(db) as s:
+        assert translation.status(s.get(models.Project, "p")) == "pending"
