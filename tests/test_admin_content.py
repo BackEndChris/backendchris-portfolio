@@ -189,3 +189,86 @@ def test_left_over_slots_do_not_block_a_release(db):
         s.add(models.ContentSlot(key="bio", value="[PLACEHOLDER] bio"))
     assert find_placeholders(db) == ["content_slot.value (bio)"]
     assert set(slots.REQUIRED) <= {f.name for f in slots.PROFILE}
+
+
+# --- German content (L5): the two languages are edited independently --------------------------------------
+
+
+def test_english_and_german_text_are_saved_independently(editor, db):
+    editor.save("/admin/text", headline="English headline", headline_de="Deutsche Überschrift")
+    assert "English headline" in editor.get("/").text and "Deutsche Überschrift" in editor.get("/de").text
+    form = editor.get("/admin/text").text
+    assert 'name="headline_de"' in form and 'lang="de"' in form and "Headline (German)" in form
+    # a post without the German field (the English one only) leaves German alone, and the reverse
+    editor.save("/admin/text", headline="Changed English")
+    editor.save("/admin/text", headline_de="Geändert")
+    with Session(db) as s:
+        assert s.get(models.ContentSlot, "headline").value == "Changed English"
+        assert s.get(models.ContentSlot, "headline_de").value == "Geändert"
+    # an explicitly emptied German text is removed, English stays
+    editor.save("/admin/text", headline_de="")
+    with Session(db) as s:
+        assert s.get(models.ContentSlot, "headline_de") is None
+        assert s.get(models.ContentSlot, "headline").value == "Changed English"
+
+
+def test_editing_a_project_in_one_language_never_touches_the_other(editor, db):
+    editor.save(
+        "/admin/projects/new",
+        slug="demo",
+        title="Demo",
+        summary="English",
+        problem="P",
+        problem_de="Deutsch P",
+    )
+    editor.save(
+        "/admin/projects/demo", title="Demo", summary="English 2", problem="P"
+    )  # no German fields sent
+    with Session(db) as s:
+        project = s.get(models.Project, "demo")
+        assert project.summary == "English 2" and project.problem_de == "Deutsch P"
+    editor.save(
+        "/admin/projects/demo", title="Demo", summary="English 2", summary_de="Zusammenfassung"
+    )  # only a German field
+    with Session(db) as s:
+        project = s.get(models.Project, "demo")
+        assert (
+            project.summary_de == "Zusammenfassung"
+            and project.summary == "English 2"
+            and project.title == "Demo"
+        )
+
+
+def test_the_list_shows_which_entries_still_need_german(editor):
+    editor.save("/admin/projects/new", slug="demo", title="Demo", summary="English")
+    assert "German: pending" in editor.get("/admin/projects").text
+    editor.save("/admin/projects/demo", title="Demo", summary="English", summary_de="Deutsch")
+    assert "German: complete" in editor.get("/admin/projects").text
+
+
+def test_a_category_has_one_german_name(editor):
+    editor.save("/admin/skills/new", name="SQL", category="Data", category_de="Daten")
+    editor.save(
+        "/admin/skills/new", name="Redis", category="Data"
+    )  # allowed: name written elsewhere in the category
+    response = editor.save("/admin/skills/new", name="Kafka", category="Data", category_de="Andere")
+    assert response.status_code == 422 and "already use" in response.text
+
+
+def test_deleting_a_project_removes_its_german_search_texts(editor, db):
+    editor.save("/admin/projects/new", slug="demo", title="Demo", summary="English")
+    with Session(db) as s, s.begin():
+        s.add_all(
+            models.ContentSlot(key=f"seo_project_demo_{part}", value="x")
+            for part in ("title", "title_de", "description_de")
+        )
+    editor.save("/admin/projects/demo/delete")
+    with Session(db) as s:
+        assert not [k for k in s.scalars(select(models.ContentSlot.key)) if k.startswith("seo_project_demo")]
+
+
+def test_a_german_text_is_checked_like_an_english_one(editor, db):
+    response = editor.save("/admin/text", headline_de="x" * 201)
+    assert response.status_code == 422 and count(db, models.ContentSlot) == 0
+    response = editor.save("/admin/text", headline_de="two\nlines")
+    assert response.status_code == 422

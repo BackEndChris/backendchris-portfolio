@@ -65,6 +65,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.include_router(health.router)
     app.include_router(public.router)
+    app.include_router(public.pages)
+    app.include_router(public.pages, prefix="/de")  # the same pages in German
     app.include_router(admin.login_router)
     app.include_router(admin.protected)
     app.include_router(admin_images.protected)  # before the content pages, whose paths are generic

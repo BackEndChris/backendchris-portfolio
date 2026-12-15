@@ -18,6 +18,14 @@ For the owner. Commands are for the server; on your own computer replace `sudo d
    `sudo docker exec portfolio-app python -m app.release`
    It finds missing and placeholder content. It cannot tell whether what you wrote is true or whether it is test text without the marker, and it cannot see the legal pages.
 
+## German
+Every text a visitor reads has an English and a German input in the panel ("(English)" and "(German)"); the panel itself stays English. The two are saved independently: editing one language never changes the other.
+- **Empty German text** is not translated yet. A new English project, job or category does **not** appear on the German site until you write at least some German for it, so adding English content never breaks the German pages. A project that is half translated shows the missing parts in English (marked for screen readers), and that German page stays out of search engines until it is complete. Lists show "German: complete / partial / pending".
+- **Optional:** a German project or certificate title (empty: the English one is used), German search titles and descriptions (empty: a built-in German text), and any English field you intentionally leave empty needs no German.
+- **A skill category** has one German name; write it on any skill in the category (all must agree).
+- The release check lists every German text still missing: `sudo docker exec portfolio-app python -m app.release`. It is the to-do list until both languages are complete for the public launch.
+- Legal pages stay German-only at `/impressum` and `/datenschutz`.
+
 ## Everyday use
 Saved changes are public at once. A deleted entry cannot be undone in the panel (only from a backup). Lists are ordered by their number. A project's address (`/projects/...`) cannot be changed. You are logged out after 1 hour without activity, or 12 hours.
 

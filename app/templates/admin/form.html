@@ -16,10 +16,10 @@
       <label class="block font-semibold" for="{{ field.name }}">{{ field.label }}{% if field.required %} <span class="font-normal text-muted">(required)</span>{% endif %}</label>
       {% set described = "help-" ~ field.name %}
       {% if field.kind == "text" %}
-      <textarea class="field" id="{{ field.name }}" name="{{ field.name }}" rows="{{ 10 if field.max_length > 3000 else 4 }}" maxlength="{{ field.max_length }}" aria-describedby="{{ described }}"{% if error %} aria-invalid="true"{% endif %}>
+      <textarea class="field" id="{{ field.name }}" name="{{ field.name }}"{% if field.lang %} lang="{{ field.lang }}"{% endif %} rows="{{ 10 if field.max_length > 3000 else 4 }}" maxlength="{{ field.max_length }}" aria-describedby="{{ described }}"{% if error %} aria-invalid="true"{% endif %}>
 {{ value }}</textarea>
       {% else %}
-      <input class="field" id="{{ field.name }}" name="{{ field.name }}" type="{{ {'date': 'date', 'url': 'url', 'email': 'email', 'number': 'number'}.get(field.kind, 'text') }}" value="{{ value }}" maxlength="{{ field.max_length }}" aria-describedby="{{ described }}"{% if error %} aria-invalid="true"{% endif %}>
+      <input class="field" id="{{ field.name }}" name="{{ field.name }}"{% if field.lang %} lang="{{ field.lang }}"{% endif %} type="{{ {'date': 'date', 'url': 'url', 'email': 'email', 'number': 'number'}.get(field.kind, 'text') }}" value="{{ value }}" maxlength="{{ field.max_length }}" aria-describedby="{{ described }}"{% if error %} aria-invalid="true"{% endif %}>
       {% endif %}
       <p id="{{ described }}" class="mt-1 text-sm {{ 'text-red-800' if error else 'text-muted' }}">{{ error or field.help }}</p>
     </div>

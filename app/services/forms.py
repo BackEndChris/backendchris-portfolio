@@ -1,7 +1,7 @@
 """Editable fields and their validation. The database constraints are the last line, not the message."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from app.models import KEY_PATTERN
@@ -18,6 +18,34 @@ class Field:
     required: bool = False
     max_length: int = 200
     help: str = ""
+    translate: bool = False  # the panel offers a German version beside it (milestone L5)
+    de_help: str = ""  # what the German version's hint says; the default is below
+    lang: str = ""  # "de" on the German version
+
+
+GERMAN_HELP = "German version. Empty means it is not translated yet."
+
+
+def bilingual(fields: tuple[Field, ...]) -> tuple[Field, ...]:
+    """Each translatable field followed by its German version, stored beside it, never in its place."""
+    expanded = []
+    for field in fields:
+        if not field.translate:
+            expanded.append(field)
+            continue
+        expanded.append(replace(field, label=f"{field.label} (English)"))
+        expanded.append(
+            replace(
+                field,
+                name=f"{field.name}_de",
+                label=f"{field.label} (German)",
+                required=False,
+                help=field.de_help or GERMAN_HELP,
+                translate=False,
+                lang="de",
+            )
+        )
+    return tuple(expanded)
 
 
 def _clean(field: Field, raw: str):

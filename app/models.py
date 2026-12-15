@@ -78,6 +78,7 @@ class Skill(Timestamped, Base):
     seed_key: Mapped[str | None] = mapped_column(String(64))
     name: Mapped[str] = mapped_column(String(100))
     category: Mapped[str] = mapped_column(String(100))
+    category_de: Mapped[str] = mapped_column(String(100), server_default="")
     sort_order: Mapped[int] = mapped_column(server_default="0")
 
 
@@ -98,6 +99,9 @@ class Experience(Timestamped, Base):
     start_date: Mapped[date]
     end_date: Mapped[date | None]  # NULL means "present"
     description: Mapped[str] = mapped_column(Text, server_default="")
+    # German texts (milestone L5): empty means "not written yet". The English columns are never touched.
+    title_de: Mapped[str] = mapped_column(String(200), server_default="")
+    description_de: Mapped[str] = mapped_column(Text, server_default="")
     sort_order: Mapped[int] = mapped_column(server_default="0")
 
 
@@ -115,6 +119,7 @@ class Education(Timestamped, Base):
     seed_key: Mapped[str | None] = mapped_column(String(64))
     title: Mapped[str] = mapped_column(String(200))
     school: Mapped[str] = mapped_column(String(200))
+    title_de: Mapped[str] = mapped_column(String(200), server_default="")
     start_date: Mapped[date]
     end_date: Mapped[date | None]
     sort_order: Mapped[int] = mapped_column(server_default="0")
@@ -127,6 +132,7 @@ class Certification(Timestamped, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
     issuer: Mapped[str] = mapped_column(String(200))
+    title_de: Mapped[str] = mapped_column(String(200), server_default="")  # optional German name
     issued_date: Mapped[date | None]
     url: Mapped[str | None] = mapped_column(String(300))
     sort_order: Mapped[int] = mapped_column(server_default="0")
@@ -160,6 +166,15 @@ class Project(Timestamped, Base):
     trade_offs: Mapped[str] = mapped_column(Text, server_default="")
     testing: Mapped[str] = mapped_column(Text, server_default="")
     lessons: Mapped[str] = mapped_column(Text, server_default="")
+    title_de: Mapped[str] = mapped_column(String(200), server_default="")  # optional German title
+    summary_de: Mapped[str] = mapped_column(Text, server_default="")
+    problem_de: Mapped[str] = mapped_column(Text, server_default="")
+    architecture_de: Mapped[str] = mapped_column(Text, server_default="")
+    decisions_de: Mapped[str] = mapped_column(Text, server_default="")
+    challenges_de: Mapped[str] = mapped_column(Text, server_default="")
+    trade_offs_de: Mapped[str] = mapped_column(Text, server_default="")
+    testing_de: Mapped[str] = mapped_column(Text, server_default="")
+    lessons_de: Mapped[str] = mapped_column(Text, server_default="")
     github_url: Mapped[str | None] = mapped_column(String(300))
     demo_path: Mapped[str | None] = mapped_column(String(100))
     docs_url: Mapped[str | None] = mapped_column(String(300))

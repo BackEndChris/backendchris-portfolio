@@ -1,11 +1,11 @@
-{% macro prose(text) %}
+{% macro prose(text, english=false) %}
 {% for part in text | paragraphs %}
-<p class="mt-4 whitespace-pre-line break-words">{{ part }}</p>
+<p class="mt-4 whitespace-pre-line break-words"{% if english %} lang="en"{% endif %}>{{ part }}</p>
 {% endfor %}
 {% endmacro %}
 
 {% macro period(item) %}
-<p class="text-sm text-muted">{{ item.start_date | month_year }} – {{ item.end_date | month_year if item.end_date else "present" }}</p>
+<p class="text-sm text-muted">{{ item.start_date | month_year }} – {{ item.end_date | month_year if item.end_date else t("present") }}</p>
 {% endmacro %}
 
 {# Rows of three with thin separators on wide screens (.project-grid in styles/input.css); stacked with
@@ -14,15 +14,15 @@
 {% macro project_columns(projects, case_studies, level, compact=false) %}
 <div class="project-grid">
   {% for project in projects %}
-  {% set target = "/projects/" ~ project.slug if project.slug in case_studies else (project.external_url if project.external_url is web_url else "") %}
+  {% set target = u("/projects/" ~ project.slug) if project.slug in case_studies else (project.external_url if project.external_url is web_url else "") %}
   <article id="{{ project.slug }}" class="flex min-w-0 flex-col">
     <h{{ level }} class="text-2xl font-bold tracking-tight break-words">
       {%- if compact and target %}<a href="{{ target }}" class="text-ink no-underline hover:underline">{{ project.title }} <span aria-hidden="true" class="text-accent">→</span></a>
       {%- else %}{{ project.title }}{% endif -%}
     </h{{ level }}>
-    <p class="mt-2.5 text-[1.1875rem] leading-6 text-body break-words">{{ project.summary }}</p>
+    <p{{ fl(project, "summary") }} class="mt-2.5 text-[1.1875rem] leading-6 text-body break-words">{{ project.summary }}</p>
     {% if project.stack %}
-    <ul class="mt-5 flex flex-wrap gap-x-2.5 gap-y-1 text-[1.0625rem] text-muted" aria-label="Technology stack">
+    <ul class="mt-5 flex flex-wrap gap-x-2.5 gap-y-1 text-[1.0625rem] text-muted" aria-label="{{ t('projects.stack_label') }}">
       {% set items = project.stack | items_list %}
       {% for item in (items[:4] if compact else items) %}
       <li class="flex gap-2.5 break-words">{{ item }}{% if not loop.last %}<span aria-hidden="true">·</span>{% endif %}</li>
@@ -31,14 +31,14 @@
     {% endif %}
     {% if not compact %}
     <p class="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-5">
-      {% if project.slug in case_studies %}<a href="/projects/{{ project.slug }}">Read the case study<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
-      {% if project.github_url is web_url %}<a href="{{ project.github_url }}">Source on GitHub<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
-      {% if project.external_url is web_url %}<a href="{{ project.external_url }}">Visit {{ project.title }}</a>{% endif %}
+      {% if project.slug in case_studies %}<a href="{{ u('/projects/' ~ project.slug) }}">{{ t("project.case_study") }}<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
+      {% if project.github_url is web_url %}<a href="{{ project.github_url }}">{{ t("project.github") }}<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
+      {% if project.external_url is web_url %}<a href="{{ project.external_url }}">{{ t("project.visit", title=project.title) }}</a>{% endif %}
     </p>
     {% endif %}
   </article>
   {% else %}
-  <p class="text-muted">No projects to show yet.</p>
+  <p class="text-muted">{{ t("projects.none") }}</p>
   {% endfor %}
 </div>
 {% endmacro %}

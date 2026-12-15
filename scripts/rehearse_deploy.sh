@@ -200,6 +200,35 @@ grep -q "^cache-control: public, max-age=31536000, immutable" <<<"$(head_of "$cs
   fail "versioned stylesheet is not cached"
 pass "upgrade: backup taken, edits and deletions preserved, each header once through Caddy"
 
+# --- German content written after the upgrade (L5): the new columns exist and German is served -----------------
+[ "$(status /de)" = 200 ] || fail "/de is not served after the upgrade"
+sql "INSERT INTO content_slot (key, value) VALUES ('headline_de', 'Vom Besitzer bearbeitet');
+     UPDATE project SET summary_de='Deutsche Zusammenfassung' WHERE slug='pokemon'"
+http /de | grep -q "Vom Besitzer bearbeitet" || fail "German content not served"
+http / | grep -q "Edited by the owner" || fail "German edit changed the English page"
+[ "$(status /de/projects/routewise)" = 404 ] || fail "a project without German text has a German page"
+edited="$(content)" # German text is part of the content from here on
+pass "upgrade: German text is stored and served beside the English one"
+
+# --- the owner's path: German written after the upgrade, then back to the old release and forward again ----------
+expect 0 --rollback "$PREV"
+[ "$(running)" = "$PREV" ] || fail "rollback to the previous release failed"
+for path in / /about /projects /projects/pokemon /contact; do
+  [ "$(status $path)" = 200 ] || fail "the previous release does not serve $path on the L5 schema"
+done
+http / | grep -q "Edited by the owner" || fail "the previous release lost the English edit"
+[ "$(status /de)" = 404 ] || fail "the previous release should not know /de"
+[ "$(content)" = "$edited" ] || fail "rollback changed content"
+sql "UPDATE content_slot SET value='Edited by the owner, while rolled back' WHERE key='headline'"
+expect 0 "$NEW"
+[ "$(running)" = "$NEW" ] || fail "redeploying the L5 release failed"
+http /de | grep -q "Vom Besitzer bearbeitet" || fail "German text lost after rollback and redeploy"
+http / | grep -q "while rolled back" || fail "English edit made while rolled back was lost"
+[ "$(sql "SELECT summary_de FROM project WHERE slug='pokemon'")" = "Deutsche Zusammenfassung" ] ||
+  fail "German project text lost after rollback and redeploy"
+sql "UPDATE content_slot SET value='Edited by the owner' WHERE key='headline'"
+pass "German text written after the upgrade survives a rollback to the previous release and a redeploy"
+
 curl -s -H "X-Forwarded-For: 203.0.113.9" "http://127.0.0.1:18080/about?via=caddy" >/dev/null
 docker run --rm --network $WEB_NETWORK "$IMAGE_REPO:$NEW" python -c \
   'import urllib.request as u; u.urlopen(u.Request("http://portfolio-app:8000/about?via=other", headers={"X-Forwarded-For": "203.0.113.9"}))'
@@ -336,7 +365,11 @@ for path in / /about /projects /projects/pokemon /contact /sitemap.xml; do
   [ "$(status $path)" = 200 ] || fail "previous release on newer schema: $path"
 done
 [ "$(content)" = "$edited" ] || fail "rollback changed content"
-pass "rollback: older images serve on the newer schema, database untouched"
+[ "$(sql "SELECT value FROM content_slot WHERE key='headline_de'")" = "Vom Besitzer bearbeitet" ] ||
+  fail "rollback lost the German text"
+[ "$(sql "SELECT summary_de FROM project WHERE slug='pokemon'")" = "Deutsche Zusammenfassung" ] ||
+  fail "rollback lost the German project text"
+pass "rollback: older images serve on the newer schema, database untouched, German text kept"
 
 expect 1 "$NEW"
 said "use --rollback"

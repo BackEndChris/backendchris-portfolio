@@ -1,5 +1,7 @@
 """The release check: what a visitor would see in production, plus mandatory content."""
 
+from datetime import date
+
 import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -15,6 +17,7 @@ READY = {key: f"Test value for {key}" for key in REQUIRED_SLOTS} | {
     "name": "Test Person",
     "contact_email": "contact@example.com",
 }
+GERMAN = {f"{key}_de": f"Testwert für {key}" for key in ("role", "headline", "intro", "bio")}
 
 KEY = "test-key-" * 4
 
@@ -33,8 +36,17 @@ def set_up_account(db) -> None:
 def ready_db(db):
     """Release-ready content with every optional part left out: no photo, skills, experience or education."""
     with Session(db) as s, s.begin():
-        s.add_all(models.ContentSlot(key=key, value=value) for key, value in READY.items())
-        s.add(models.Project(slug="demo", title="Demo", summary="A summary", problem="A problem"))
+        s.add_all(models.ContentSlot(key=key, value=value) for key, value in (READY | GERMAN).items())
+        s.add(
+            models.Project(
+                slug="demo",
+                title="Demo",
+                summary="A summary",
+                problem="A problem",
+                summary_de="Eine Zusammenfassung",
+                problem_de="Ein Problem",
+            )
+        )
     set_up_account(db)
     return db
 
@@ -111,8 +123,12 @@ def test_cli_exit_code(db, test_database_url, monkeypatch, capsys):
         assert release.main() == 1
         assert "Not ready for release" in capsys.readouterr().out
         with Session(db) as s, s.begin():
-            s.add_all(models.ContentSlot(key=key, value=value) for key, value in READY.items())
-            s.add(models.Project(slug="demo", title="Demo", summary="A summary"))
+            s.add_all(models.ContentSlot(key=key, value=value) for key, value in (READY | GERMAN).items())
+            s.add(
+                models.Project(
+                    slug="demo", title="Demo", summary="A summary", summary_de="Eine Zusammenfassung"
+                )
+            )
         set_up_account(db)
         assert release.main() == 0
     finally:
@@ -127,3 +143,41 @@ def test_cli_reports_an_unreadable_database_without_details(empty_db, test_datab
         assert "cannot be read" in capsys.readouterr().err
     finally:
         get_settings.cache_clear()
+
+
+# --- German (L5): both languages must be complete for a release -------------------------------------------
+
+
+def test_missing_german_text_blocks_the_release_and_names_each_gap(ready_db, settings):
+    with Session(ready_db) as s, s.begin():
+        s.delete(s.get(models.ContentSlot, "headline_de"))
+        s.add(models.Project(slug="fresh", title="Fresh", summary="New"))
+        s.add(models.Experience(title="Job", org="Org", start_date=date(2024, 1, 1)))
+        s.get(models.Project, "demo").problem_de = ""
+    problems = check_release(settings)
+    assert "missing German text: content slot headline" in problems
+    assert "no German text yet: project:fresh" in problems
+    assert any(p.startswith("no German text yet: experience") for p in problems)
+    assert "missing German text: project:demo problem" in problems
+
+
+def test_empty_optional_english_fields_and_overrides_need_no_german(ready_db, settings):
+    with Session(ready_db) as s, s.begin():
+        s.get(models.Project, "demo").lessons = ""  # intentionally empty, so no German is wanted
+        s.add(models.Certification(title="Cert", issuer="Org", issued_date=date(2023, 1, 1)))
+    assert not any("Cert" in p or "lessons" in p or "title" in p for p in check_release(settings))
+
+
+def test_the_german_pages_are_rendered_by_the_check(ready_db, settings, monkeypatch):
+    seen = []
+    original = release._get
+
+    async def record(app, path):
+        seen.append(path)
+        return await original(app, path)
+
+    monkeypatch.setattr(release, "_get", record)
+    check_release(settings)
+    assert {"/", "/de", "/about", "/de/about", "/projects/demo", "/de/projects/demo", "/de/contact"} <= set(
+        seen
+    )

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,10 @@
   <title>{{ meta.title }}</title>
   <meta name="description" content="{{ meta.description }}">
   <link rel="canonical" href="{{ meta.url }}">
+  {% if meta.noindex %}<meta name="robots" content="noindex">{% endif %}
+  {% for hreflang, address in meta.alternates %}<link rel="alternate" hreflang="{{ hreflang }}" href="{{ address }}">
+  {% endfor %}
+  <meta property="og:locale" content="{{ meta.locale }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ meta.site_name }}">
   <meta property="og:title" content="{{ meta.title }}">
@@ -26,17 +30,24 @@
   <link rel="icon" href="data:,">
 </head>
 <body class="flex min-h-screen flex-col bg-white font-sans text-base leading-7 text-ink antialiased">
-  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:bg-white focus:p-2">Skip to content</a>
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:bg-white focus:p-2">{{ t("skip") }}</a>
 
   <header class="border-b border-rule">
     <div class="page flex flex-wrap items-center justify-between gap-x-10 gap-y-3 py-4 md:py-[1.0625rem]">
-      <a href="/" class="text-[1.375rem] font-bold sm:text-[1.625rem] tracking-tight text-ink no-underline">{{ site_name }}</a>
-      <nav aria-label="Main" class="w-full md:ml-auto md:w-auto">
-        <ul class="flex gap-7 text-lg lg:gap-11 lg:text-[1.1875rem]">
-          {% for href, label in [("/about", "About"), ("/projects", "Projects"), ("/contact", "Contact")] %}
-          {% set current = request.url.path == href or (href == "/projects" and request.url.path.startswith("/projects/")) %}
-          <li><a href="{{ href }}" class="block py-1 text-ink {{ 'font-semibold' if current else 'no-underline' }}"{% if current %} aria-current="page"{% endif %}>{{ label }}</a></li>
+      <a href="{{ u('/') }}" class="text-[1.375rem] font-bold sm:text-[1.625rem] tracking-tight text-ink no-underline">{{ site_name }}</a>
+      <nav aria-label="{{ t('nav.main') }}" class="w-full md:ml-auto md:w-auto">
+        <ul class="flex flex-wrap gap-x-7 gap-y-1 text-lg lg:gap-x-11 lg:text-[1.1875rem]">
+          {% for href, key in [("/about", "nav.about"), ("/projects", "nav.projects"), ("/contact", "nav.contact")] %}
+          {% set current = path_en == href or (href == "/projects" and path_en.startswith("/projects/")) %}
+          <li><a href="{{ u(href) }}" class="block py-1 text-ink {{ 'font-semibold' if current else 'no-underline' }}"{% if current %} aria-current="page"{% endif %}>{{ t(key) }}</a></li>
           {% endfor %}
+          {% if switch is defined %}
+          <li class="md:ml-3"><ul class="flex gap-4" aria-label="{{ t('nav.language') }}">
+            {% for code, name in [("en", "English"), ("de", "Deutsch")] %}
+            <li><a href="{{ switch[code] }}" lang="{{ code }}" hreflang="{{ code }}" aria-label="{{ name }}" class="block py-1 text-ink {{ 'font-semibold' if lang == code else 'no-underline' }}"{% if lang == code %} aria-current="true"{% endif %}>{{ code | upper }}</a></li>
+            {% endfor %}
+          </ul></li>
+          {% endif %}
         </ul>
       </nav>
     </div>
@@ -54,10 +65,10 @@
     <div class="page flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-8 text-muted">
       <p class="flex flex-wrap items-center gap-x-3">
         <span class="text-xl font-bold text-ink">{{ site_name }}</span>
-        {% if slots is defined and slots.role %}<span aria-hidden="true">·</span><span>{{ slots.role }}</span>{% endif %}
+        {% if slots is defined and slots.role %}<span aria-hidden="true">·</span><span{{ fl(slots, "role") }}>{{ slots.role }}</span>{% endif %}
       </p>
       <p class="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <span>© {{ current_year() }} {{ site_name }}. All rights reserved.</span>
+        <span>{{ t("footer.rights", year=current_year(), name=site_name) }}</span>
         <a href="{{ legal_imprint_path }}" class="text-muted">Impressum</a>
         <a href="{{ legal_privacy_path }}" class="text-muted">Datenschutz</a>
       </p>

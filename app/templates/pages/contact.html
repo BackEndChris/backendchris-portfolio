@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
-<h1 class="mb-10">Contact</h1>
+<h1 class="mb-10">{{ t("contact.title") }}</h1>
 <div class="section-row">
-<h2>Get in touch</h2>
+<h2>{{ t("contact.get_in_touch") }}</h2>
 <dl class="section-body space-y-5">
   {% if slots.contact_email %}
   <div>
-    <dt class="font-bold">Email</dt>
+    <dt class="font-bold">{{ t("contact.email") }}</dt>
     <dd class="break-all">{% if slots.contact_email is email_address %}<a href="mailto:{{ slots.contact_email }}">{{ slots.contact_email }}</a>{% else %}{{ slots.contact_email }}{% endif %}</dd>
   </div>
   {% endif %}
-  {% for key, label in [("linkedin_url", "LinkedIn"), ("github_url", "GitHub")] %}
+  {% for key, label in [("linkedin_url", t("contact.linkedin")), ("github_url", t("contact.github"))] %}
   {% if slots[key] %}
   <div>
     <dt class="font-bold">{{ label }}</dt>

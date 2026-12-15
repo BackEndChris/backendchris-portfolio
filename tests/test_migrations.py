@@ -104,3 +104,42 @@ def test_migration_gives_up_instead_of_waiting_for_a_lock(empty_db, test_databas
         holder.rollback()
     with empty_db.connect() as conn:
         assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0001"
+
+
+def test_upgrading_from_0004_keeps_all_content_and_starts_german_empty(empty_db, test_database_url):
+    """The live site is on 0004 with real content: 0005 adds German columns and changes nothing else."""
+    migrate(test_database_url, "0004")
+    with empty_db.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO content_slot (key, value) VALUES ('headline', 'Kept'), ('photo', 'media/a.jpg')"
+            )
+        )
+        conn.execute(
+            text("INSERT INTO project (slug, title, summary, problem) VALUES ('demo', 'Demo', 'Kept', 'P')")
+        )
+        conn.execute(text("INSERT INTO skill (name, category) VALUES ('SQL', 'Data')"))
+        conn.execute(
+            text("INSERT INTO experience (title, org, start_date) VALUES ('Dev', 'Acme', '2020-03-01')")
+        )
+    migrate(test_database_url)
+    with empty_db.connect() as conn:
+        project = conn.execute(
+            text("SELECT title, summary, problem, title_de, summary_de, problem_de, lessons_de FROM project")
+        ).one()
+        assert tuple(project) == ("Demo", "Kept", "P", "", "", "", "")
+        assert conn.execute(text("SELECT category, category_de FROM skill")).one() == ("Data", "")
+        assert conn.execute(text("SELECT title, title_de, description_de FROM experience")).one() == (
+            "Dev",
+            "",
+            "",
+        )
+        assert conn.execute(text("SELECT count(*) FROM content_slot")).scalar_one() == 2
+    # the previous image's inserts (no German columns named) still work on the new schema
+    with empty_db.begin() as conn:
+        conn.execute(
+            text("INSERT INTO project (slug, title, summary) VALUES ('old', 'Old', 'Inserted by 0004 code')")
+        )
+    command.downgrade(alembic_config(test_database_url), "0004")
+    with empty_db.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM project")).scalar_one() == 2

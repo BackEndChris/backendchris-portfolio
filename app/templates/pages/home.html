@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import prose, project_columns %}
+{% from "macros.html" import prose, project_columns with context %}
 {% block main %}
 {% set has_photo = slots.photo and (slots.photo.startswith("/static/") or slots.photo.startswith("/media/")) %}
 {% set show_figure = has_photo or show_placeholders %}
@@ -7,24 +7,24 @@
   {% if show_figure %}
   <figure class="mx-auto w-full max-w-[21.75rem] lg:mt-[0.9375rem]">
     {% if has_photo %}
-    <img src="{{ slots.photo }}" alt="Portrait of {{ site_name }}" width="348" height="348" class="aspect-square w-full rounded-xl object-cover">
+    <img src="{{ slots.photo }}" alt="{{ t('home.portrait', name=site_name) }}" width="348" height="348" class="aspect-square w-full rounded-xl object-cover">
     {% else %}
     <div class="flex aspect-square w-full items-center justify-center rounded-xl border border-rule bg-surface text-muted">[PLACEHOLDER]</div>
     {% endif %}
-    <figcaption class="mt-4 text-center text-base text-muted lg:text-lg break-words">{{ site_name }}{% if slots.role %} — {{ slots.role }}{% endif %}</figcaption>
+    <figcaption{{ fl(slots, "role") }} class="mt-4 text-center text-base text-muted lg:text-lg break-words">{{ site_name }}{% if slots.role %} — {{ slots.role }}{% endif %}</figcaption>
   </figure>
   {% endif %}
   {# Without a figure the text itself takes the two columns, so wide screens are not left half empty. #}
   <div class="min-w-0{% if not show_figure %} grid lg:grid-cols-2 lg:items-start lg:gap-16{% endif %}">
   <div class="min-w-0">
-    {% if slots.role %}<p class="text-[0.9375rem] font-bold tracking-[0.18em] text-accent uppercase break-words">{{ slots.role }}</p>{% endif %}
-    <h1 class="mt-4 max-w-[45rem] text-[1.875rem] break-words sm:text-4xl lg:text-[2.875rem] lg:leading-[1.1]">{{ slots.headline or site_name }}</h1>
+    {% if slots.role %}<p{{ fl(slots, "role") }} class="text-[0.9375rem] font-bold tracking-[0.18em] text-accent uppercase break-words">{{ slots.role }}</p>{% endif %}
+    <h1{{ fl(slots, "headline") }} class="mt-4 max-w-[45rem] text-[1.875rem] break-words sm:text-4xl lg:text-[2.875rem] lg:leading-[1.1]">{{ slots.headline or site_name }}</h1>
   </div>
   <div class="min-w-0{% if not show_figure %} lg:pt-7{% endif %}">
-    {% if slots.intro %}<div class="mt-4 max-w-[45rem] text-lg text-muted lg:text-xl lg:leading-[1.8125rem]">{{ prose(slots.intro) }}</div>{% endif %}
+    {% if slots.intro %}<div class="mt-4 max-w-[45rem] text-lg text-muted lg:text-xl lg:leading-[1.8125rem]">{{ prose(slots.intro, fb(slots, "intro")) }}</div>{% endif %}
     <div class="mt-7 flex flex-wrap gap-4 lg:gap-5">
-      <a href="/projects" class="button button-primary">View my projects <span aria-hidden="true">→</span></a>
-      <a href="/about" class="button button-secondary">About me</a>
+      <a href="{{ u('/projects') }}" class="button button-primary">{{ t("home.view_projects") }} <span aria-hidden="true">→</span></a>
+      <a href="{{ u('/about') }}" class="button button-secondary">{{ t("home.about_me") }}</a>
     </div>
   </div>
   </div>
@@ -33,8 +33,8 @@
 {% if projects %}
 <section class="flex-1 bg-surface" aria-labelledby="projects-heading">
   <div class="page pt-[1.625rem] pb-10">
-    <h2 id="projects-heading" class="text-[2rem]">Projects</h2>
-    {% if slots.projects_intro %}<p class="mt-1 text-[1.1875rem] text-muted break-words">{{ slots.projects_intro }}</p>{% endif %}
+    <h2 id="projects-heading" class="text-[2rem]">{{ t("home.projects") }}</h2>
+    {% if slots.projects_intro %}<p{{ fl(slots, "projects_intro") }} class="mt-1 text-[1.1875rem] text-muted break-words">{{ slots.projects_intro }}</p>{% endif %}
     <div class="mt-8">{{ project_columns(projects, case_studies, 3, compact=true) }}</div>
   </div>
 </section>

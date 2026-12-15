@@ -26,11 +26,22 @@ def get_slots(session: Session) -> dict[str, str]:
     return {slot.key: slot.value for slot in session.scalars(select(ContentSlot))}
 
 
-def get_skill_groups(session: Session) -> list[tuple[str, list[str]]]:
-    """Skills by category. A category is placed by the lowest order number among its skills."""
+def german_category(group: list[Skill]) -> str:
+    """A category's German name is written on any one of its skills (the panel keeps them equal)."""
+    return next((s.category_de.strip() for s in group if s.category_de.strip()), "")
+
+
+def get_skill_groups(session: Session, lang: str = "en") -> list[tuple[str, list[str]]]:
+    """Skills by category. A category is placed by the lowest order number among its skills.
+
+    In German, a category without a German name is left out, like any entry not yet translated.
+    """
     skills = session.scalars(select(Skill).order_by(Skill.category, Skill.sort_order, Skill.name))
     groups = [(category, list(group)) for category, group in groupby(skills, lambda s: s.category)]
     groups.sort(key=lambda g: (min(s.sort_order for s in g[1]), g[0]))
+    if lang == "de":
+        named = [(german_category(group), group) for _, group in groups]
+        return [(label, [s.name for s in group]) for label, group in named if label]
     return [(category, [s.name for s in group]) for category, group in groups]
 
 

@@ -19,8 +19,8 @@ from sqlalchemy.orm import Session
 from app import models
 from app.config import Settings, get_settings
 from app.main import create_app
-from app.routers.public import public_paths
-from app.services import auth, content, media, slots
+from app.routers.public import site_pages
+from app.services import auth, content, media, slots, translation
 from app.web import is_email
 
 PLACEHOLDER_MARKER = "[PLACEHOLDER]"
@@ -87,7 +87,15 @@ def check_release(settings: Settings) -> list[str]:
         with Session(engine) as session:
             content_slots = content.get_slots(session)
             projects = content.get_projects(session)
-            paths = public_paths(projects)
+            pages = site_pages(session)
+            entries = [
+                *projects,
+                *session.scalars(select(models.Skill)),
+                *content.get_experience(session),
+                *content.get_education(session),
+                *content.get_certifications(session),
+            ]
+            german = translation.release_problems(content_slots, entries)
             has_account = auth.get_account(session) is not None
         problems = [
             f"missing content slot: {key}" for key in REQUIRED_SLOTS if not content_slots.get(key, "").strip()
@@ -109,6 +117,8 @@ def check_release(settings: Settings) -> list[str]:
             problems.append("no admin account: run python -m app.admin setup")
         if not projects:
             problems.append("no projects")
+        problems += german  # both languages are complete for a release (decision 0009)
+        paths = [p for page in pages for p in (page.path, page.german) if p]
         for path in paths:
             status, body = asyncio.run(_get(app, path))
             if status != 200:

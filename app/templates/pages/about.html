@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% from "macros.html" import prose, period %}
+{% from "macros.html" import prose, period with context %}
 {% block content %}
-<h1 class="mb-10">About</h1>
+<h1 class="mb-10">{{ t("about.title") }}</h1>
 {% if slots.bio %}
 <div class="section-row">
-  <h2>Biography</h2>
-  <div class="section-body">{{ prose(slots.bio) }}</div>
+  <h2>{{ t("about.biography") }}</h2>
+  <div class="section-body">{{ prose(slots.bio, fb(slots, "bio")) }}</div>
 </div>
 {% endif %}
 
 {% if skill_groups %}
 <section class="section-row">
-  <h2>Skills</h2>
+  <h2>{{ t("about.skills") }}</h2>
   <dl class="section-body grid gap-6 sm:grid-cols-2">
     {% for category, names in skill_groups %}
     <div class="min-w-0">
@@ -25,13 +25,13 @@
 
 {% if experience or show_placeholders %}
 <section class="section-row">
-  <h2>Experience</h2>
+  <h2>{{ t("about.experience") }}</h2>
   <div class="section-body space-y-8">
     {% for job in experience %}
     <article>
-      <h3 class="font-bold break-words">{{ job.title }}, {{ job.org }}</h3>
+      <h3 class="font-bold break-words"{{ fl(job, "title") }}>{{ job.title }}, {{ job.org }}</h3>
       {{ period(job) }}
-      {{ prose(job.description) }}
+      {{ prose(job.description, fb(job, "description")) }}
     </article>
     {% else %}
     <p class="text-muted">[PLACEHOLDER] Experience has not been added yet.</p>
@@ -42,11 +42,11 @@
 
 {% if education or show_placeholders %}
 <section class="section-row">
-  <h2>Education</h2>
+  <h2>{{ t("about.education") }}</h2>
   <div class="section-body space-y-8">
     {% for course in education %}
     <article>
-      <h3 class="font-bold break-words">{{ course.title }}, {{ course.school }}</h3>
+      <h3 class="font-bold break-words"{{ fl(course, "title") }}>{{ course.title }}, {{ course.school }}</h3>
       {{ period(course) }}
     </article>
     {% else %}
@@ -58,13 +58,13 @@
 
 {% if certifications %}
 <section class="section-row">
-  <h2>Certifications</h2>
+  <h2>{{ t("about.certifications") }}</h2>
   <div class="section-body space-y-8">
     {% for certificate in certifications %}
     <article>
       <h3 class="font-bold break-words">{{ certificate.title }}, {{ certificate.issuer }}</h3>
       {% if certificate.issued_date %}<p class="text-sm text-muted">{{ certificate.issued_date | month_year }}</p>{% endif %}
-      {% if certificate.url is web_url %}<p><a href="{{ certificate.url }}">Verify<span class="sr-only">: {{ certificate.title }}</span></a></p>{% endif %}
+      {% if certificate.url is web_url %}<p><a href="{{ certificate.url }}">{{ t("about.verify") }}<span class="sr-only">: {{ certificate.title }}</span></a></p>{% endif %}
     </article>
     {% endfor %}
   </div>
