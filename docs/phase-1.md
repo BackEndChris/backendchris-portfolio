@@ -81,8 +81,8 @@ Not legal advice; the owner decides, preferably with a legal check.
 | Certification table and its management | Admin panel (3) |
 | Skill category ordering (now alphabetical) | Admin panel (3) |
 | Project screenshots (`project.image` is stored, not shown) | Admin panel (3) |
-| API documentation links (`project.docs_url` is stored, not shown) | Project APIs (5) |
-| Demos at `/projects/{slug}/demo` and their links (`project.demo_path`) | Project APIs and demos (5–6) |
+| API documentation links (`project.docs_url` is stored, not shown) | Cancelled 2026-12-17 (no hosted project APIs) |
+| Demos at `/projects/{slug}/demo` and their links (`project.demo_path`) | Cancelled 2026-12-17 for the Pokémon API and RouteWise; the unused `demo_path` column stays (removing it would break rollback compatibility) |
 | Verify the combined response headers over HTTPS on the real server (app side done in M1.5) | VPS; revise the policy before the admin panel |
 | Image publication and a CI deploy workflow | Needs owner approval; before or with the first VPS deployment |
 
