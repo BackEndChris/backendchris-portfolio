@@ -1,6 +1,6 @@
 # 0010: Project showcase scope
 
-Status: accepted by the owner, 2026-12-17. Documentation only: no application, schema or content change.
+Status: accepted by the owner, 2026-12-17. Point 2 is superseded by decision 0011. Documentation only: no application, schema or content change.
 
 ## Context
 The PRD planned hosted Pokémon API and RouteWise services, project subdomains, interactive demos at `/projects/{slug}/demo`, demo sandboxes, quota protection and server-side clients. The accelerated launch (L1 to L5) already deferred all of it. The owner has now decided not to host those two projects at all.
