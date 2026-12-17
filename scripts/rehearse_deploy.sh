@@ -217,7 +217,12 @@ for path in / /about /projects /projects/pokemon /contact; do
   [ "$(status $path)" = 200 ] || fail "the previous release does not serve $path on the L5 schema"
 done
 http / | grep -q "Edited by the owner" || fail "the previous release lost the English edit"
-[ "$(status /de)" = 404 ] || fail "the previous release should not know /de"
+# Only a release from before L5 does not know /de (the previous release is newer once L5 is on main).
+if git cat-file -e "$PREV:migrations/versions/0005_german_content.py" 2>/dev/null; then
+  [ "$(status /de)" = 200 ] || fail "the previous release (with German pages) does not serve /de"
+else
+  [ "$(status /de)" = 404 ] || fail "the previous release should not know /de"
+fi
 [ "$(content)" = "$edited" ] || fail "rollback changed content"
 sql "UPDATE content_slot SET value='Edited by the owner, while rolled back' WHERE key='headline'"
 expect 0 "$NEW"
