@@ -8,7 +8,7 @@ Public personal website for recruiters, hiring managers and technical interviewe
 ## v1 goals
 1. Findable: own domain (`backendchris.dev`), HTTPS, indexable, proper link-preview cards.
 2. Get CV requests: visible "Request my CV" on every page; requests are approved manually.
-3. Showcase projects: Pokémon API and RouteWise as concise showcases (description, stack, GitHub link; visitors are directed to the repository for documentation, installation and local testing). Their hosted demos are cancelled (2026-12-17). Non-production LARP Finance is the only hosted demonstration, linked from its card; production LARP Finance stays separate.
+3. Showcase projects: Pokémon API and RouteWise as concise showcases (description, stack, GitHub link; visitors are directed to the repository for documentation, installation and local testing). Their hosted demos are cancelled (2026-12-17). LARP Finance is shown the same way. No project demo is hosted; each project has an editable GitHub link and an optional YouTube walkthrough link (an ordinary outbound link, not an embedded player).
 4. Self-serve content via a private admin panel.
 
 ## Scope
@@ -40,4 +40,4 @@ Without a source change, commit or redeployment: profile picture (upload, replac
 Parallel-development amendment (2026-12-09): the VPS is not available, so Phase 2 (portfolio) is built locally; criteria requiring the real server stay open until run on it.
 
 ## Integration boundaries
-Pokémon API and RouteWise are separate repos, not hosted and not called by the portfolio; LARP Finance is a separate product (only its non-production version is linked as a demonstration). `backendchris-infra` owns server, Caddy/HTTPS, shared network, monitoring, backups and recovery.
+Pokémon API and RouteWise are separate repos, not hosted and not called by the portfolio; LARP Finance is a separate product, shown only as a repository-based showcase. `backendchris-infra` owns server, Caddy/HTTPS, shared network, monitoring, backups and recovery.

@@ -8,7 +8,7 @@ Read `docs/launch-plan.md` (current milestone and launch scope) and, for release
 ## Responsibility boundaries
 - This repo owns the portfolio app: code, Dockerfile, `compose.yml`, CI, `deploy.sh`, `ROLLBACK.md`, tests.
 - `backendchris-infra` (separate repo/conversation) owns server, networking, Caddy/HTTPS, monitoring, backups, DR. **Never modify, commit to or push it.** Needs from infra go into `docs/infra-handoff.md` for the owner to relay.
-- Pokémon API and RouteWise are independent repos shown as portfolio showcases only (description, stack, GitHub link); their hosted demos are **cancelled** (`docs/decisions/0010`), so the portfolio has no server-side clients for them. Non-production LARP Finance is the only hosted demonstration, linked from its card; production LARP Finance stays separate.
+- Pokémon API and RouteWise are independent repos shown as portfolio showcases only (description, stack, GitHub link); their hosted demos are **cancelled** (`docs/decisions/0010`), so the portfolio has no server-side clients for them. LARP Finance is shown the same way. No hosted project demonstration is planned (`docs/decisions/0011`); each project has a GitHub link and an optional YouTube walkthrough link, never an embedded player.
 - Planning/architecture come from the owner and ChatGPT; the owner has final approval on major decisions.
 
 ## Hard rules
