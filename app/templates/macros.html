@@ -33,6 +33,7 @@
     <p class="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-5">
       {% if project.slug in case_studies %}<a href="{{ u('/projects/' ~ project.slug) }}">{{ t("project.case_study") }}<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
       {% if project.github_url is web_url %}<a href="{{ project.github_url }}">{{ t("project.github") }}<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
+      {% if project.video_url is youtube_url %}<a href="{{ project.video_url }}">{{ t("project.video") }}<span class="sr-only">: {{ project.title }}</span></a>{% endif %}
       {% if project.external_url is web_url %}<a href="{{ project.external_url }}">{{ t("project.visit", title=project.title) }}</a>{% endif %}
     </p>
     {% endif %}

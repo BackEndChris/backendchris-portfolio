@@ -65,6 +65,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     "projects.stack_label": ("Technology stack", "Technologien"),
     "project.all": ("All projects", "Alle Projekte"),
     "project.stack": ("Stack:", "Technologien:"),
+    "project.video": ("Watch project walkthrough", "Projektvorstellung ansehen"),
     "project.github": ("Source on GitHub", "Quellcode auf GitHub"),
     "project.case_study": ("Read the case study", "Fallstudie lesen"),
     "project.visit": ("Visit {title}", "{title} besuchen"),

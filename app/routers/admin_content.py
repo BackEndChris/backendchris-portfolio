@@ -51,6 +51,14 @@ KINDS = {
             Field("summary", "Short description", "text", required=True, max_length=600, translate=True),
             Field("stack", "Technology stack", max_length=600, help="Separate with commas."),
             Field("github_url", "GitHub repository", "url", max_length=300),
+            Field(
+                "video_url",
+                "Video walkthrough (YouTube address)",
+                "youtube",
+                max_length=300,
+                help="Optional. Shown as a link to YouTube in both languages, never as an embedded player. "
+                "Leave empty until the video exists; empty it again to remove the link.",
+            ),
             Field("external_url", "Website", "url", max_length=300),
             *(
                 Field(

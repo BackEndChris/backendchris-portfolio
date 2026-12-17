@@ -18,7 +18,7 @@ Home, About, Projects, case-study and Contact pages in the approved white-and-gr
 
 **Deferred until after launch**
 - CV requests (form, email, approval inbox, links, CSV export, settings page) and CV file upload.
-- ~~Interactive project demos, Pokémon API and RouteWise integration.~~ **Cancelled, not deferred (2026-12-17, `decisions/0010`).** The Pokémon API and RouteWise **entries stay** as showcases: description, stack, a concise project page and the GitHub link; visitors are pointed to the repository for installation. LARP Finance is shown the same way: no project demonstration is hosted (2026-12-17, `decisions/0011`). Each project gets an optional YouTube walkthrough link, an ordinary outbound link, once the video is recorded.
+- ~~Interactive project demos, Pokémon API and RouteWise integration.~~ **Cancelled, not deferred (2026-12-17, `decisions/0010`).** The Pokémon API and RouteWise **entries stay** as showcases: description, stack, a concise project page and the GitHub link; visitors are pointed to the repository for installation. LARP Finance is shown the same way: no project demonstration is hosted (2026-12-17, `decisions/0011`). Each project has an optional YouTube walkthrough link (migration `0006`, `video_url`, exact YouTube hosts, ordinary outbound link, hidden when empty, never required for launch or translated; `decisions/0011`). Verified locally: 460 tests, ruff clean.
 
 **Also after launch** (not named in the agreement, proposed here): project screenshots, analytics, error tracking, CI deploy, publishing images to GHCR (needs separate approval).
 

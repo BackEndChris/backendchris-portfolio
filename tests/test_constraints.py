@@ -75,6 +75,7 @@ VIOLATIONS = {
     "ck_project_summary_not_blank": lambda: [project(summary="")],
     "ck_project_github_url_https": lambda: [project(github_url="http://example.com")],
     "ck_project_docs_url_https": lambda: [project(docs_url="example.com")],
+    "ck_project_video_url_youtube": lambda: [project(video_url="https://evil.example/watch?v=1")],
     "ck_project_external_url_https": lambda: [project(external_url="javascript:alert(1)")],
     "ck_project_demo_path_local": lambda: [project(demo_path="https://evil.example")],
     "ck_project_sort_order_non_negative": lambda: [project(sort_order=-1)],
