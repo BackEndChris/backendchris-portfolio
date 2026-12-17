@@ -91,7 +91,7 @@ projects:
     lessons: "[PLACEHOLDER] Lessons learned, in your own words."
     sort_order: 2
 
-  # Card only, no case study. external_url is added once the site is ready to link to.
+  # Card only, no case study. external_url (the non-production demonstration) is added in the admin panel.
   - slug: larp-finance
     title: LARP Finance
     summary: A virtual investment simulator built with FastAPI and PostgreSQL.
