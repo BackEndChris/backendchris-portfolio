@@ -147,6 +147,13 @@ class Project(Timestamped, Base):
         _https_or_null("github_url"),
         _https_or_null("docs_url"),
         _https_or_null("external_url"),
+        # The optional walkthrough: exactly these YouTube hosts, https, no user name or port (app/web.py
+        # repeats the rule for the form and the template). Ordinary link only, never an embedded player.
+        CheckConstraint(
+            "video_url IS NULL OR video_url ~* "
+            "'^https://(youtube\\.com|www\\.youtube\\.com|m\\.youtube\\.com|youtu\\.be)/[^[:space:]\\\\@]+$'",
+            name="video_url_youtube",
+        ),
         # /projects/<slug> is the case study; the interactive demo lives one level below it.
         CheckConstraint(
             "demo_path IS NULL OR demo_path ~ '^/projects/[a-z0-9-]+/demo$'", name="demo_path_local"
@@ -179,6 +186,7 @@ class Project(Timestamped, Base):
     demo_path: Mapped[str | None] = mapped_column(String(100))
     docs_url: Mapped[str | None] = mapped_column(String(300))
     external_url: Mapped[str | None] = mapped_column(String(300))
+    video_url: Mapped[str | None] = mapped_column(String(300))  # optional YouTube link (decision 0011)
     image: Mapped[str | None] = mapped_column(String(300))
     sort_order: Mapped[int] = mapped_column(server_default="0")
 

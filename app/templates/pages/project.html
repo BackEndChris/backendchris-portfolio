@@ -7,6 +7,7 @@
   <p{{ fl(project, "summary") }} class="mt-4 text-xl leading-8 break-words">{{ project.summary }}</p>
   {% if project.stack %}<p class="mt-4 text-sm leading-6 text-muted break-words">{{ t("project.stack") }} {{ project.stack }}</p>{% endif %}
   {% if project.github_url is web_url %}<p class="mt-4"><a href="{{ project.github_url }}">{{ t("project.github") }}</a></p>{% endif %}
+  {% if project.video_url is youtube_url %}<p class="mt-4"><a href="{{ project.video_url }}">{{ t("project.video") }}</a></p>{% endif %}
 </div>
 {% for field, text, in_english in sections %}
 <section class="section-row">

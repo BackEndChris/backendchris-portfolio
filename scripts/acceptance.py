@@ -201,6 +201,8 @@ def value_for(prefix: str, name: str, kind: str) -> tuple[str, str]:
     slug = f"{prefix}-{name}".replace("_", "-")
     if kind == "email":
         return f"{slug}@example.com", f"{slug}@example.com"
+    if kind == "url" and name == "video_url":  # only YouTube addresses are accepted (decision 0011)
+        return f"https://www.youtube.com/watch?v={prefix}", f"https://www.youtube.com/watch?v={prefix}"
     if kind == "url":
         return f"https://example.com/{slug}", f"https://example.com/{slug}"
     if kind == "date":

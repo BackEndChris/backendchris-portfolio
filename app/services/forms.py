@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 from app.models import KEY_PATTERN
-from app.web import is_email, is_web_url
+from app.web import is_email, is_web_url, is_youtube_url
 
 MAX_SORT_ORDER = 10_000
 
@@ -14,7 +14,7 @@ MAX_SORT_ORDER = 10_000
 class Field:
     name: str
     label: str
-    kind: str = "line"  # line, text, url, email, date, number, slug
+    kind: str = "line"  # line, text, url, youtube, email, date, number, slug
     required: bool = False
     max_length: int = 200
     help: str = ""
@@ -58,13 +58,17 @@ def _clean(field: Field, raw: str):
             raise ValueError("This field is required.")
         if field.kind == "number":
             return 0
-        return None if field.kind in ("url", "date") else ""
+        return None if field.kind in ("url", "youtube", "date") else ""
     if len(value) > field.max_length:
         raise ValueError(f"Use at most {field.max_length} characters.")
     if field.kind != "text" and "\n" in value:
         raise ValueError("Use a single line.")
     if field.kind == "url" and not is_web_url(value):
         raise ValueError("Use a full address starting with https://")
+    if field.kind == "youtube" and not is_youtube_url(value):
+        raise ValueError(
+            "Use a full YouTube address starting with https://www.youtube.com/ or https://youtu.be/"
+        )
     if field.kind == "email" and not is_email(value):
         raise ValueError("That is not an email address.")
     if field.kind == "slug" and (not re.fullmatch(KEY_PATTERN, value) or value == "new"):

@@ -106,6 +106,58 @@ def test_migration_gives_up_instead_of_waiting_for_a_lock(empty_db, test_databas
         assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0001"
 
 
+def test_upgrading_from_0005_adds_an_empty_optional_video_link_and_keeps_everything(
+    empty_db, test_database_url
+):
+    migrate(test_database_url, "0005")
+    with empty_db.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO content_slot (key, value) "
+                "VALUES ('headline', 'Kept'), ('headline_de', 'Behalten')"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO project (slug, title, summary, github_url, docs_url, summary_de) "
+                "VALUES ('demo', 'Demo', 'Kept', 'https://github.com/x/y', "
+                "'https://docs.example/d', 'Behalten')"
+            )
+        )
+    migrate(test_database_url)
+    with empty_db.connect() as conn:
+        row = conn.execute(
+            text("SELECT title, summary, github_url, docs_url, summary_de, video_url FROM project")
+        ).one()
+        assert tuple(row) == (
+            "Demo",
+            "Kept",
+            "https://github.com/x/y",
+            "https://docs.example/d",
+            "Behalten",
+            None,
+        )
+        assert conn.execute(text("SELECT count(*) FROM content_slot")).scalar_one() == 2
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0006"
+    # the 0005 image's insert (no video column named) still works; a bad address is refused by the database
+    with empty_db.begin() as conn:
+        conn.execute(
+            text("INSERT INTO project (slug, title, summary) VALUES ('old', 'Old', 'Inserted by 0005 code')")
+        )
+        conn.execute(text("UPDATE project SET video_url = 'https://youtu.be/abc123' WHERE slug = 'old'"))
+    for bad in (
+        "https://youtu.be",
+        "https://evil.example/x",
+        "https://youtube.com.evil.example/x",
+        "http://youtu.be/x",
+    ):
+        with pytest.raises(Exception, match="video_url_youtube"), empty_db.begin() as conn:
+            conn.execute(text("UPDATE project SET video_url = :v WHERE slug = 'old'"), {"v": bad})
+    command.downgrade(alembic_config(test_database_url), "0005")
+    with empty_db.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM project")).scalar_one() == 2
+
+
 def test_upgrading_from_0004_keeps_all_content_and_starts_german_empty(empty_db, test_database_url):
     """The live site is on 0004 with real content: 0005 adds German columns and changes nothing else."""
     migrate(test_database_url, "0004")

@@ -140,6 +140,8 @@ Owner decision of 2026-12-15 (`decisions/0009`). Everything below is for the rel
 
 **Not changed:** the privacy-notice facts (no cookie, no language detection, no new data, no third parties), environment variables, volumes, ports, image build, the old English addresses.
 
+**Video link (milestone after L5, migration `0006`).** One nullable `project.video_url` column plus a check constraint; additive, instant, previous image runs on the new schema (no downgrade for a rollback). Nothing changes for Caddy, headers, backups or the privacy notice: the YouTube link is an ordinary outbound link, nothing is loaded from YouTube. Targeted post-deploy check: `/projects` and a project page return 200 in both languages, and `/admin/projects/<slug>` shows the new field.
+
 **Database.** Migration `0005` adds NOT NULL columns with an empty default to five tables and rewrites nothing; it is quick and backward compatible: the previous image runs on the new schema, so a rollback needs no downgrade. German single texts are new `content_slot` rows. Existing rows, the admin account, sessions, login attempts and the media volume are untouched. The first deployment shows no German content; German is written in the panel afterwards.
 
 **Do not run on the live server** (they are for disposable data only): `python -m app.seed replace`, any reset or `--init` of the database or volumes, `scripts/rehearse_deploy.sh`, `scripts/acceptance.py`.

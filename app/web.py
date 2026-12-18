@@ -5,6 +5,7 @@ import re
 from datetime import date
 from functools import partial
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
@@ -33,6 +34,25 @@ def paragraphs(text: str) -> list[str]:
 def is_web_url(value: str | None) -> bool:
     """Only https links are made clickable; anything else is shown as plain text."""
     return bool(value) and value.startswith("https://") and not any(c.isspace() for c in value)
+
+
+YOUTUBE_HOSTS = frozenset({"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"})
+
+
+def is_youtube_url(value: str | None) -> bool:
+    """An https address on exactly one of the YouTube hosts: no user name, no port, no look-alike host."""
+    if not is_web_url(value) or "\\" in value or "@" in value or len(value) > 300:
+        return False
+    try:
+        parts = urlsplit(value)
+        return (
+            parts.scheme == "https"
+            and parts.hostname in YOUTUBE_HOSTS
+            and parts.port is None
+            and parts.path not in ("", "/")
+        )
+    except ValueError:
+        return False
 
 
 def is_email(value: str | None) -> bool:
@@ -69,7 +89,7 @@ def asset_version() -> str:
 
 
 templates.env.filters.update(paragraphs=paragraphs, month_year=month_year, items_list=items_list)
-templates.env.tests.update(web_url=is_web_url, email_address=is_email)
+templates.env.tests.update(web_url=is_web_url, email_address=is_email, youtube_url=is_youtube_url)
 templates.env.globals.update(
     site_name=SITE_NAME,
     asset_version=asset_version(),
