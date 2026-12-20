@@ -11,7 +11,7 @@
     {% else %}
     <div class="flex aspect-square w-full items-center justify-center rounded-xl border border-rule bg-surface text-muted">[PLACEHOLDER]</div>
     {% endif %}
-    <figcaption{{ fl(slots, "role") }} class="mt-4 text-center text-base text-muted lg:text-lg break-words">{{ site_name }}{% if slots.role %} — {{ slots.role }}{% endif %}</figcaption>
+    <figcaption{{ fl(slots, "role") }} class="mt-4 text-center text-base text-muted lg:text-lg break-words">{{ site_name }}{% if slots.role %} - {{ slots.role }}{% endif %}</figcaption>
   </figure>
   {% endif %}
   {# Without a figure the text itself takes the two columns, so wide screens are not left half empty. #}
