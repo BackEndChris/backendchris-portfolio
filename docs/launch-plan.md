@@ -95,6 +95,9 @@ Results of L5 (verified locally; CI in pull request 13):
 - Rollback: `scripts/rehearse_deploy.sh` now writes German text after the upgrade, rolls back to the previous release (the 8936d89 image in CI), checks it serves every English page and that German text and an English edit made meanwhile are intact, then redeploys the L5 release and checks both again (Needs remote CI; the local run is blocked while a Docker network named `web` holds 172.30.0.0/24).
 - Not done: screen-reader testing, other browser engines, real phones.
 
+### Base image digest refresh (branch `chore/refresh-base-image-digests`; approved 2026-12-20)
+Acceptance criteria: only the two pinned digests change, keeping `python:3.13.18-slim-bookworm` and `postgres:18.7-bookworm`. Python `sha256:e7eb637a…` in `Dockerfile`; PostgreSQL `sha256:d010eedf…` in `compose.yml`. No application, schema, dependency or other configuration change. Infra scanned both digests and found the previously reported fixable Debian findings gone. Provenance: both tags on Docker Hub (`docker.io/library`) resolve to exactly these index digests; the images carry build provenance attestations. Verification (full suite, image and container smoke, existing-data and migration 0006 check on PostgreSQL, CI) is recorded in the pull request.
+
 ## Decisions and escalations
 - Admin authentication: `decisions/0007`.
 - New dependencies: `argon2-cffi` (L1, named by the PRD). L3 will need `python-multipart` (file uploads) and `Pillow` (re-encoding); approval is asked then.

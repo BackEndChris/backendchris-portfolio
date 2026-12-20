@@ -35,7 +35,7 @@ services:
 
   # Named portfolio-db, not db: the app is also on the shared network, where another stack may use "db".
   portfolio-db:
-    image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
     restart: unless-stopped
     environment:
       POSTGRES_DB: portfolio_db
