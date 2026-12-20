@@ -384,3 +384,13 @@ def test_only_blank_german_is_missing(db):
         s.add(models.Project(slug="p", title="P", summary="S", summary_de="   "))
     with Session(db) as s:
         assert translation.status(s.get(models.Project, "p")) == "pending"
+
+
+def test_the_profile_caption_uses_a_spaced_hyphen_in_both_languages(site):
+    client, db = site
+    change(
+        db, lambda s: s.merge(models.ContentSlot(key="photo", value="/static/og-image.png"))
+    )  # the figure needs one
+    for path in ("/", "/de"):
+        caption = re.search(r"<figcaption[^>]*>(.*?)</figcaption>", client.get(path).text, re.S).group(1)
+        assert caption.startswith("BackEndChris - ") and "\u2014" not in caption, path

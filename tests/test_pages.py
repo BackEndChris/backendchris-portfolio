@@ -173,7 +173,7 @@ def test_home_hero_and_project_columns(site):
         assert re.search(rf"<h3[^>]*>(<a [^>]*>)?{title}", text)
     assert "httpx<span" in text and "Read the case study" not in text
     assert re.search(r"<h1[^>]*>\[PLACEHOLDER\] Your headline", text)
-    assert "BackEndChris — Backend developer</figcaption>" in text
+    assert "BackEndChris - Backend developer</figcaption>" in text
 
 
 def production_client(test_database_url):
