@@ -68,7 +68,7 @@ Not legal advice; the owner decides, preferably with a legal check.
 - [ ] Data processing agreement with the host and any other processor (Art. 28 GDPR).
 - [ ] Cloudflare's role (DNS only, or proxying visitor traffic) and any transfer outside the EU.
 - [ ] Retention actually enforced on the server: Infra's journald setting keeps the app's log 14 days (their decision 0006); Caddy writes no access log. Verify both there and state the period in the real `/datenschutz`.
-- [ ] The language of the legal pages: German is the legal reference; the footer labels are "Impressum" and "Datenschutz".
+- [x] The language of the legal pages: German and English pages (decision 0012). German footer labels "Impressum" and "Datenschutz" on `/de` pages, "Legal notice" and "Privacy policy" on English pages.
 - [ ] `/datenschutz` re-read against what production really does, and updated before CV requests go live.
 
 ## Future requirements (recorded, not built)

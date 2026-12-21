@@ -1,6 +1,6 @@
 # 0006: Legal pages are served in front of the app
 
-**Status:** accepted 2026-12-12 (owner decision)
+**Status:** accepted 2026-12-12 (owner decision); extended by 0012 (English legal pages and language-dependent footer links)
 
 ## Context
 Infra's Caddy serves `/impressum` and `/datenschutz` itself, from files that differ between private qualification (fictional) and public mode (real). Until now the app also rendered its own `/privacy` from content slots, so two places could describe the same processing.

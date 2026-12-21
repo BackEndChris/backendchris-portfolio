@@ -48,7 +48,7 @@ for path in $paths /static/og-image.png; do
 done
 [ "$(code /admin)" = 404 ] && [ "$(code /admin/login)" = 404 ] || fail "the admin panel must be off without a key"
 [ "$(code /privacy)" = 308 ] || fail "/privacy does not redirect permanently"
-[ "$(curl -s -o /dev/null -w '%{redirect_url}' "$BASE/privacy")" = "$BASE/datenschutz" ] || fail "/privacy does not lead to /datenschutz"
+[ "$(curl -s -o /dev/null -w '%{redirect_url}' "$BASE/privacy")" = "$BASE/privacy-policy" ] || fail "/privacy does not lead to /privacy-policy"
 [ "$(curl -s -I -o /dev/null -w '%{http_code}' "$BASE/")" = 200 ] || fail "HEAD / is not 200"
 home="$(page /)"
 grep -q "RouteWise" <<<"$home" || fail "home page does not show the seeded projects"

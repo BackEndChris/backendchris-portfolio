@@ -98,6 +98,9 @@ Results of L5 (verified locally; CI in pull request 13):
 ### Base image digest refresh (branch `chore/refresh-base-image-digests`; approved 2026-12-20)
 Acceptance criteria: only the two pinned digests change, keeping `python:3.13.18-slim-bookworm` and `postgres:18.7-bookworm`. Python `sha256:e7eb637a…` in `Dockerfile`; PostgreSQL `sha256:d010eedf…` in `compose.yml`. No application, schema, dependency or other configuration change. Infra scanned both digests and found the previously reported fixable Debian findings gone. Provenance: both tags on Docker Hub (`docker.io/library`) resolve to exactly these index digests; the images carry build provenance attestations. Verification (full suite, image and container smoke, existing-data and migration 0006 check on PostgreSQL, CI) is recorded in the pull request.
 
+### Localized legal footer (branch `feat/localized-legal-links`; approved 2026-12-21, decision `decisions/0012`)
+Acceptance criteria: the footer links `/legal-notice` and `/privacy-policy` with English labels on English pages and `/impressum` and `/datenschutz` with German labels on every `/de` page (also the German 404); `/privacy` redirects to `/privacy-policy`; `/de/impressum` and `/de/datenschutz` still redirect to the German pages; the app serves none of the four pages and lists none in the sitemap; no legal text, name or address in Git; no other behaviour change.
+
 ## Decisions and escalations
 - Admin authentication: `decisions/0007`.
 - New dependencies: `argon2-cffi` (L1, named by the PRD). L3 will need `python-multipart` (file uploads) and `Pillow` (re-encoding); approval is asked then.
