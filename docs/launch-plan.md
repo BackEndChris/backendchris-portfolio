@@ -1,5 +1,7 @@
 # Accelerated launch plan
 
+**Outcome:** the first release went public on 2026-12-21. The text below is the plan and milestone record as written.
+
 Owner decision, 2026-12-14: the site must be public much earlier than planned, so the admin panel starts now (the earlier "do not start the admin panel" instruction is superseded). Work runs independently of Infra's backup qualification. No live-server change and no public activation from this repository.
 
 This plan reorders the PRD roadmap for the first release. It does not change the architecture, the security model or the release gate (`decisions/0004`): nothing is public before the admin panel works.
@@ -104,7 +106,7 @@ Acceptance criteria: the footer links `/legal-notice` and `/privacy-policy` with
 ## Decisions and escalations
 - Admin authentication: `decisions/0007`.
 - New dependencies: `argon2-cffi` (L1, named by the PRD). L3 will need `python-multipart` (file uploads) and `Pillow` (re-encoding); approval is asked then.
-- Owner inputs for release, unchanged: real content, the legal-page facts, the Impressum question.
+- Owner inputs for release, unchanged: real content and the legal-page facts.
 
 ## Results
 Recorded per milestone in its pull request and here when merged.

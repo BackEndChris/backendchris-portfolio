@@ -1,15 +1,15 @@
 # CLAUDE.md
 
-`backendchris-portfolio`: the personal portfolio at `backendchris.dev`. FastAPI + Jinja2 + HTMX + Tailwind + PostgreSQL; one repo, one deployment unit. Goal: help the owner get a backend software-engineering job; the site leads with backend work.
+`backendchris-portfolio`: the personal portfolio at `backendchris.dev`. FastAPI + Jinja2 + Tailwind + PostgreSQL; one repo, one deployment unit. Goal: help the owner get a backend software-engineering job; the site leads with backend work.
 
 ## Start of every session
-Read `docs/launch-plan.md` (current milestone and launch scope) and, for release blockers, `docs/phase-1.md`. `docs/requirements.md` is the sanitized in-repo snapshot of requirements. The authoritative PRD is outside this repo: `C:\Projects_2\BackEndChris\Personal Portfolio Website — PRD & Roadmap.md`; if they differ, the external PRD wins and the snapshot is corrected. Read only what the milestone touches; do not re-read the whole codebase.
+Read `docs/launch-plan.md` (current milestone and launch scope) and, for release blockers, `docs/phase-1.md`. `docs/requirements.md` is the sanitized in-repo snapshot of requirements. The authoritative PRD is outside this repo, one folder above it (`../Personal Portfolio Website — PRD & Roadmap.md`); if they differ, the external PRD wins and the snapshot is corrected. Read only what the milestone touches; do not re-read the whole codebase.
 
 ## Responsibility boundaries
 - This repo owns the portfolio app: code, Dockerfile, `compose.yml`, CI, `deploy.sh`, `ROLLBACK.md`, tests.
 - `backendchris-infra` (separate repo/conversation) owns server, networking, Caddy/HTTPS, monitoring, backups, DR. **Never modify, commit to or push it.** Needs from infra go into `docs/infra-handoff.md` for the owner to relay.
 - Pokémon API and RouteWise are independent repos shown as portfolio showcases only (description, stack, GitHub link); their hosted demos are **cancelled** (`docs/decisions/0010`), so the portfolio has no server-side clients for them. LARP Finance is shown the same way. No hosted project demonstration is planned (`docs/decisions/0011`); each project has a GitHub link and an optional YouTube walkthrough link, never an embedded player.
-- Planning/architecture come from the owner and ChatGPT; the owner has final approval on major decisions.
+- The owner has final approval on planning, architecture and other major decisions.
 
 ## Hard rules
 - **Never** enter credentials or payment details; the owner does that. See "Approval workflow" for what needs approval.
@@ -17,7 +17,7 @@ Read `docs/launch-plan.md` (current milestone and launch scope) and, for release
 - **No secrets in Git or images.** Only `.env.example` with dummy values. Gitleaks on full history. Seed content is public CV-level information only.
 - **Git:** repo-local identity `304614883+BackEndChris@users.noreply.github.com`; never touch global Git config. Focused commits. After M1.0 bootstrap: one short-lived branch per milestone, PR into `main`.
 - **GitHub CLI:** use `gh` (authenticated as `BackEndChris`) to create PRs, read CI (`gh pr checks`, `gh run view`) and perform approved merges. It changes no approval gate (see "Approval workflow"), and merges never use `--auto` or `--admin`. Never print or log tokens (no `gh auth token`, no `--show-token`). PR titles and bodies, merge commit subjects and bodies follow the attribution rules (no Claude/Anthropic trailers, footers or session links); GitHub-side text bypasses the local Git hooks, so check it before submitting (`gh pr merge --subject/--body`) and the merge commit afterwards.
-- **Local only** until production infra exists: no public deploys. **No public release before the authenticated admin panel and its content management work** (`docs/decisions/0004`). Never commit real personal details.
+- **The site is live** (since 2026-12-21). Deploying is a manual step that needs the owner's approval; the release gate in `docs/decisions/0004` was met for the launch. Never commit real personal details.
 - **Placeholders** (case-study claims, unfinished features, dummy content) must be clearly marked and must never reach a public production release; `python -m app.release` and the release blockers in `docs/phase-1.md` gate this.
 - Lasting decisions get a record in `docs/decisions/` (context, decision, why, alternatives, consequences).
 
