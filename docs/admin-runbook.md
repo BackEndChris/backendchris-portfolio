@@ -24,7 +24,7 @@ Every text a visitor reads has an English and a German input in the panel ("(Eng
 - **Optional:** a German project or certificate title (empty: the English one is used), German search titles and descriptions (empty: a built-in German text), and any English field you intentionally leave empty needs no German.
 - **A skill category** has one German name; write it on any skill in the category (all must agree).
 - The release check lists every German text still missing: `sudo docker exec portfolio-app python -m app.release`. It is the to-do list until both languages are complete for the public launch.
-- Legal pages stay German-only at `/impressum` and `/datenschutz`.
+- Legal pages are not edited in the panel. They exist in German (`/impressum`, `/datenschutz`) and English (`/legal-notice`, `/privacy-policy`).
 
 ## Everyday use
 Saved changes are public at once. A deleted entry cannot be undone in the panel (only from a backup). Lists are ordered by their number. A project's address (`/projects/...`) cannot be changed. You are logged out after 1 hour without activity, or 12 hours.

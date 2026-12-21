@@ -1,6 +1,8 @@
 # Phase 1: Portfolio application (local development)
 
-Status: **M1.0–M1.5 closed for their locally and CI-verified scope (2026-12-10). Criteria that need the server are open.** Summary: `phase-1-handover.md`. Work moves to infrastructure next; the admin panel has not been started. The VPS `backendchris-prod-01` is acquired but not qualified for production; nothing is deployed.
+**Update 2026-12-21:** the site is public. The status line and milestone records below describe the time they were written; the launch checklist is under "Public release blockers".
+
+Status on 2026-12-10: **M1.0–M1.5 closed for their locally and CI-verified scope (2026-12-10). Criteria that need the server are open.** Summary: `phase-1-handover.md`. Work moves to infrastructure next; the admin panel has not been started. The production server is acquired but not qualified for production; nothing is deployed.
 
 **No public release before the admin panel works** (owner decision 2026-12-10, `decisions/0004`).
 
@@ -44,32 +46,27 @@ See bottom section "Results log".
 ## Public release blockers
 Every item blocks a public release. `python -m app.release` covers only the first.
 
+Updated on 2026-12-21 from CI and from the qualification and launch records in the private infrastructure repository. Ticked items have a recorded result; an unticked item has no record available to this repository.
+
 ### Content and function
-- [ ] `python -m app.release` exits 0 on the production database (pages rendered as production would, mandatory content present, no placeholder values)
-- [ ] The authenticated admin panel and content management work **on the server** (`decisions/0004`; verified on development machines and CI at L4)
+- [x] `python -m app.release` exits 0 on the production database (pages rendered as production would, mandatory content present, no placeholder values) (passed at launch, 2026-12-21)
+- [x] The authenticated admin panel and content management work **on the server** (`decisions/0004`; checked on the server 2026-12-15 and 2026-12-16)
 - [x] Unfinished features hidden or removed (L1: the CV button and section are gone)
-- [ ] Remote CI green on the release commit
-- [ ] The consolidated qualification of the launch candidate passes on the VPS (`infra-handoff.md`), including a login with a real authenticator app, and a restore of database and media
-- [ ] Qualification data removed ("Reset after private qualification") and the real account set up
+- [x] Remote CI green on the release commit (`805af4a`, [run 50843890680](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/50843890680))
+- [x] The consolidated qualification of the launch candidate passes on the VPS (`infra-handoff.md`), including a login with a real authenticator app, and a restore of database and media (passed 2026-12-15 on release `8936d89` with fictional data; later releases were deployed without repeating the full drill)
+- [x] Qualification data removed ("Reset after private qualification") and the real account set up (reset 2026-12-15; admin login confirmed 2026-12-16)
 - [ ] Real content entered and read through by the owner; challenges and lessons in the owner's words (`admin-runbook.md`)
-- [ ] Infra's backup covers database and media, and its restore test has passed
-- [ ] Owner approval for public deploy
+- [x] Infra's backup covers database and media, and its restore test has passed (2026-12-15)
+- [x] Owner approval for public deploy (2026-12-21)
 
-### Facts only the owner can supply
-Entered through the admin panel, never committed. The legal facts below are not held by the app (`decisions/0006`): Infra's Caddy serves the real `/impressum` and `/datenschutz` from files outside this repository. Only the contact address is a content slot.
-- [ ] Public contact address (`contact_email`) and the provider of that mailbox.
-- [ ] For the real Impressum and Datenschutz files on the server (Infra): controller name and postal address (a username alone is unlikely to be enough, which conflicts with the wish to publish only `BackEndChris`), privacy contact, hosting provider and server location, other processors, how long contact messages are kept, who receives them, whether providing data is required, publication date. Log retention is 14 days (Infra's journald setting).
+### Legal and production verification
+Legal and privacy questions are kept in the owner's private notes, not in this repository. Status on 2026-12-21:
 
-### Legal and production verification (Germany)
-Not legal advice; the owner decides, preferably with a legal check.
-- [ ] The real `/datenschutz` checked for completeness against Art. 13 GDPR, including legal bases and the retention, recipient and provision statements, and against the facts list in `infra-handoff.md` ("Legal pages").
-- [ ] Impressum: whether § 5 DDG or § 18(1) MStV apply to a job-search portfolio (both would mean publishing name and address). No Impressum page exists yet.
-- [ ] Legal pages: decided 2026-12-12 (`decisions/0006`): Caddy serves `/impressum` and `/datenschutz`, the footer links to both, `/privacy` redirects. Still open: the real files exist on the server, public mode never serves the fictional ones, and the route contract is verified behind real Caddy (`infra-handoff.md`, "Legal pages").
-- [ ] Data processing agreement with the host and any other processor (Art. 28 GDPR).
-- [ ] Cloudflare's role (DNS only, or proxying visitor traffic) and any transfer outside the EU.
-- [ ] Retention actually enforced on the server: Infra's journald setting keeps the app's log 14 days (their decision 0006); Caddy writes no access log. Verify both there and state the period in the real `/datenschutz`.
-- [x] The language of the legal pages: German and English pages (decision 0012). German footer labels "Impressum" and "Datenschutz" on `/de` pages, "Legal notice" and "Privacy policy" on English pages.
-- [ ] `/datenschutz` re-read against what production really does, and updated before CV requests go live.
+- [x] German and English legal pages are served without placeholder or fictional markers, and the routes were checked behind Caddy (verified at launch; `decisions/0006`, `0012`).
+- [ ] Owner-supplied contact and provider facts: not verified in this update.
+- [ ] Legal assessment of the legal pages and privacy statements: open, tracked privately.
+- [ ] Log retention observed on the server over a full cycle: not yet.
+- [ ] Privacy notice checked again before CV requests go live.
 
 ## Future requirements (recorded, not built)
 | Requirement | Where |
@@ -87,6 +84,7 @@ Not legal advice; the owner decides, preferably with a legal check.
 | Image publication and a CI deploy workflow | Needs owner approval; before or with the first VPS deployment |
 
 ## Publication requirements (outstanding)
+As written on 2026-12-09. The repository has since been pushed and CI runs on it; images are still unpublished and there is still no licence.
 - GitHub push to `https://github.com/BackEndChris/backendchris-portfolio` requires owner approval. Remote CI result must then be read and recorded before M1.0 is formally closed.
 - GHCR publication: separate approval; not before the first deploy. Package visibility to be public so pulls need no auth.
 - No LICENSE (D10) means default copyright applies although the repo will be public; revisit before launch.
@@ -217,7 +215,7 @@ Not legal advice; the owner decides, preferably with a legal check.
 ### Needs the owner
 - Visual and usability review (required before merge).
 - Real text for headline, intro, bio, email, LinkedIn, skills, experience, education, photo; "Challenges" and "Lessons learned" for both case studies.
-- RouteWise is a private repository: no source link is shown, and its case study describes its design publicly. Confirm that is acceptable.
+- RouteWise is a private repository: no source link is shown, and its case study describes its design publicly. Confirm that is acceptable. (Since resolved: the repository is public and linked.)
 
 ### Notes and deviations
 - Added dependency: `jinja2` (approved stack). HTMX is still not included: nothing is interactive yet.
@@ -305,7 +303,7 @@ Findings, fixes, evidence and the follow-up review: `reviews/m1.4-remediation.md
 - Open: public release blockers and future requirements above. Security and cache headers are due in M1.5.
 
 ## M1.5 — Production packaging, deploy and rollback (branch `m1.5-packaging`)
-Server `backendchris-prod-01` (Hetzner CX23, Nuremberg) was acquired on 2026-12-10. Infra configures and hardens it; it is **not** assumed ready. No public launch, registry publication, DNS change or VPS deployment in this milestone.
+The production server was acquired on 2026-12-10. Infra configures and hardens it; it is **not** assumed ready. No public launch, registry publication, DNS change or VPS deployment in this milestone.
 
 ### Acceptance criteria (defined before implementation)
 1. `compose.yml` publishes no ports, joins external network `web`, keeps the database on a private network and a named volume that `down -v` cannot delete, and sets memory, CPU and process limits. The app runs non-root with a read-only filesystem and no capabilities, and connects as a database role that is not a superuser.
@@ -337,7 +335,7 @@ Criteria 1–6 and 8 are met locally; 7 also needs the CI run.
 
 ### Needs the VPS
 - Server prerequisites in `infra-handoff.md` (Infra's confirmation pending).
-- First deploy and a rollback on `backendchris-prod-01`, including building the image there or publishing it.
+- First deploy and a rollback on the production server, including building the image there or publishing it.
 - Visitor IP and response headers through the real Caddy over HTTPS (IPv4); Lighthouse over HTTPS.
 - Behaviour after a server reboot, resource use under the limits, off-server backup and restore.
 
@@ -355,7 +353,7 @@ Criteria 1–6 and 8 are met locally; 7 also needs the CI run.
 - Accepted by the owner for its locally and CI-verified scope. Final PR head `1e0745f`: [run 48609228372](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48609228372), all three jobs success (rehearsal on Linux included).
 - PR #5 merged with owner approval through the branch protection, without an administrator bypass: merge commit `ec2f1f3`, same tree as `1e0745f`.
 - CI on `main` for `ec2f1f3`: [run 48611815786](https://github.com/BackEndChris/backendchris-portfolio/actions/runs/48611815786), `repo-hygiene` (51 commits scanned, no leaks), `lint-and-test` (218 passed), `container-smoke` (44 PASS lines, rehearsal passed) — success.
-- No automatic attribution in the merge commit or `main` history. The older merge commit `fcfcc59` carries the owner's real name as author; the owner decided not to rewrite history.
+- No automatic attribution in the merge commit or `main` history.
 - Open: everything under "Needs the VPS" above, and the restore limitations in `reviews/m1.5-review.md`.
 
 ### Infra model reconciliation (2026-12-11)

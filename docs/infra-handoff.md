@@ -1,8 +1,8 @@
 # Integration contract with backendchris-infra
 
-Consolidated for the launch candidate (milestone L4, 2026-12-14). The owner relays this file; this repository never edits the infra repository, and nothing here has changed the live server.
+Consolidated for the launch candidate (milestone L4, 2026-12-14). The owner relays this file; this repository never edits the infra repository.
 
-**Where things stand:** Infra qualified commit `f869a9f` on the real server (70 PASS). Everything added since then is **not** qualified live. No image is published, the server holds fictional data only, and Caddy has no public portfolio site.
+**Where things stand (2026-12-21):** the site is public at `https://backendchris.dev`, running release `805af4a` (migration `0006`), built on the server; no image is published. The detailed qualification and launch records are kept in the infrastructure repository. Dated sections below record what was asked for at the time.
 
 | Start here | Section |
 |---|---|
@@ -175,7 +175,7 @@ Then check and record the results:
 | 4 | Six wrong logins | the sixth is refused (429) |
 | 5 | Edit a text, upload a photo of several megabytes | both public at once; the app is not restarted or OOM-killed |
 | 6 | Log out, then use "Back" and reload | the login page |
-| 7 | Public pages and headers through Caddy | each security header once; no `Set-Cookie`; `/impressum` and `/datenschutz` 200 with the fictional marker; `/privacy` 308 to `/datenschutz` |
+| 7 | Public pages and headers through Caddy | each security header once; no `Set-Cookie`; `/impressum` and `/datenschutz` 200 with the fictional marker; `/privacy` 308 to `/privacy-policy` |
 | 8 | Back up (commands above), change the text and remove the photo, restore | the earlier text and photo are back |
 | 9 | `sudo reboot` | both containers return, `/ready` 200, photo still served |
 | 10 | Copy a backup off the server and restore it | as the restore test above |
@@ -195,6 +195,6 @@ rm -f backups/*.dump state/current state/previous state/release.env
 ```
 This removes both containers, the private network and both volumes. Images, `.env` and `state/history.log` stay. The next `scripts/deploy.sh <sha> --init` starts with an empty database and the seed, and the owner sets up the account again. If qualification secrets may have been seen, replace them in `.env` first.
 
-## Not built yet, and no public launch yet
+## Not built yet
 
-No CI publishing or SSH deploy (both need owner approval); releases are deployed by hand on the server. Adding the public Caddy site is the launch, and waits for the release blockers in `phase-1.md`.
+No CI publishing or SSH deploy (both need owner approval); releases are deployed by hand on the server.

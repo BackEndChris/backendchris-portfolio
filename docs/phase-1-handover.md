@@ -1,5 +1,7 @@
 # Phase 1 handover (2026-12-10)
 
+*Dated snapshot. The admin panel was built afterwards and the site went public on 2026-12-21.*
+
 "Phase 1" is this repository's name for the portfolio work. In the PRD roadmap it is phase **2** (phase 1 is the server, in `backendchris-infra`); the admin panel is PRD phase **3**.
 
 **State:** built, verified locally and in CI, merged to `main` (`ec2f1f3`). **Not deployed, not published, not launched.** The phase has not met its server-dependent exit criteria.
@@ -40,7 +42,7 @@ Full detail and the server acceptance run: `infra-handoff.md`.
 The authoritative checklist is "Public release blockers" in `phase-1.md`. In short:
 - The authenticated admin panel and its content management (`decisions/0004`).
 - Real content entered through it; `python -m app.release` passing (it reports placeholders today).
-- Legal facts and checks (held by Infra's real legal files, not by the app): controller name and address, privacy contact, retention periods, Impressum question, processor agreement.
+- Legal facts and checks (held by Infra's real legal files, not by the app); tracked in the owner's private notes.
 - Server-dependent criteria verified, CI green on the release commit, and the owner's approval to go public.
 
 ## Resuming later

@@ -2,6 +2,17 @@
 
 Snapshot of the approved v1 requirements relevant to this repository, taken 2026-12-09, so the repo is understandable on its own. The authoritative document is the owner's external "Personal Portfolio Website — PRD & Roadmap"; where they differ, that PRD wins and this file is corrected. Account details, secrets and server specifics are deliberately omitted.
 
+## Superseded since this snapshot
+The sections below are kept as approved on 2026-12-09. Later decisions replace these points:
+
+| Point | Now |
+|---|---|
+| Project demo pages, project APIs and demos | Cancelled: all projects are repository showcases (`decisions/0010`, `0011`) |
+| "Not in v1: multi-language" | The site is English and German (`decisions/0009`) |
+| CV requests, request inbox, CV upload | Deferred until after launch (`launch-plan.md`) |
+| Privacy page | Legal pages in both languages, served by the reverse proxy (`decisions/0006`, `0012`) |
+| HTMX in the stack | Never added: pages and admin forms are plain server-rendered HTML |
+
 ## Purpose and audience
 Public personal website for recruiters, hiring managers and technical interviewers for **backend** roles. Visitors spend 1–3 minutes, often on a phone. The site leads with backend work; the frontend only presents it clearly.
 
@@ -24,7 +35,7 @@ Public personal website for recruiters, hiring managers and technical interviewe
 - **Launch checklist (FR6) items touching the app:** trusted-proxy handling (forwarded headers trusted only from the reverse proxy), persistent volumes, no secrets in repo/image, resource limits, admin TOTP.
 
 ## Stack (decided)
-Python, FastAPI, Jinja2, HTMX, plain Tailwind, PostgreSQL, SQLAlchemy 2.0 + Alembic, Pydantic, uv, pytest, ruff, Docker Compose, GitHub Actions. No React/Next.js/Kubernetes.
+Python, FastAPI, Jinja2, plain Tailwind, PostgreSQL, SQLAlchemy 2.0 + Alembic, Pydantic, uv, pytest, ruff, Docker Compose, GitHub Actions. No React/Next.js/Kubernetes.
 
 ## Frontend style
 Owner-approved reference image (2026-12-09, see `decisions/0003-visual-design.md`): white header; two-column desktop hero with a large square profile photo; light-grey projects band with three separated columns; responsive; one typeface in two weights, near-black text, one accent; no gradients, glows, glassmorphism, unnecessary shadows, animations, emoji headings or decorative illustrations; real content over decoration. Lighthouse 90+.

@@ -2,11 +2,11 @@
 
 The personal portfolio site for `backendchris.dev`: a server-rendered FastAPI application with PostgreSQL and its own small admin panel, deployed with Docker Compose.
 
-**Status:** launch candidate. The application is complete for the first release and tested with made-up content. It is **not public**: the server qualification, the real content and the legal pages are still open ([release blockers](docs/phase-1.md#public-release-blockers)).
+**Status:** live at [backendchris.dev](https://backendchris.dev) since 21 December 2026. CI tests the application and rehearses deployment, but does not deploy: each release is started by hand on the server with the deploy script ([launch checklist](docs/phase-1.md#public-release-blockers)).
 
 ![Home page with sample text](docs/screenshots/home.png)
 
-*Home page with sample text. A profile photo, when uploaded, appears beside the headline.*
+*The live home page, December 2026.*
 
 ## What it does
 - Public pages: home, about, projects with case studies, contact. No JavaScript, no visitor cookies, no third-party requests.
@@ -14,7 +14,7 @@ The personal portfolio site for `backendchris.dev`: a server-rendered FastAPI ap
 - Admin panel (English): every text, skill, position, course, certificate and project is editable, plus profile photo and link preview image.
 - Login with password and authenticator or recovery code; rate limiting, CSRF and same-origin checks, server-side sessions.
 - Uploaded pictures are checked by content, size-limited and re-encoded without metadata.
-- Deploy script with backup, migration, verification and automatic return to the previous release.
+- Manually started, scripted deployment with backup, migration, verification and automatic return to the previous release.
 
 **Stack:** Python 3.13, FastAPI, Jinja2, SQLAlchemy 2, Alembic, PostgreSQL 18, Tailwind CSS, Pillow, argon2, pytest, ruff, Docker, GitHub Actions.
 

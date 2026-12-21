@@ -1,4 +1,4 @@
-# Local development only. The production-shaped compose.yml arrives in M1.5.
+# Local development only. Production uses compose.yml.
 name: portfolio-dev
 
 services:
