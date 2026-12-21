@@ -17,10 +17,18 @@ from app import i18n
 
 APP_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = APP_DIR.parent / "assets"
-# The canonical legal pages are served in front of the app by the reverse proxy, never by this app
-# (docs/decisions/0006-legal-pages.md). The footer links to both; /privacy redirects to the privacy notice.
+# The legal pages are served in front of the app by the reverse proxy, never by this app
+# (docs/decisions/0006-legal-pages.md, docs/decisions/0012-english-legal-pages.md). German pages at the
+# original addresses, English pages at their own. The footer links to the pair of the page's language;
+# /privacy redirects to the English privacy policy, /de/impressum and /de/datenschutz to the German pages.
 LEGAL_IMPRINT_PATH = "/impressum"
 LEGAL_PRIVACY_PATH = "/datenschutz"
+LEGAL_NOTICE_PATH_EN = "/legal-notice"
+LEGAL_PRIVACY_PATH_EN = "/privacy-policy"
+LEGAL_PATHS = {
+    "en": {"imprint": LEGAL_NOTICE_PATH_EN, "privacy": LEGAL_PRIVACY_PATH_EN},
+    "de": {"imprint": LEGAL_IMPRINT_PATH, "privacy": LEGAL_PRIVACY_PATH},
+}
 SITE_NAME = "BackEndChris"  # fallback for pages that must render without the database
 
 templates = Jinja2Templates(directory=APP_DIR / "templates")
@@ -94,8 +102,7 @@ templates.env.globals.update(
     site_name=SITE_NAME,
     asset_version=asset_version(),
     current_year=current_year,
-    legal_imprint_path=LEGAL_IMPRINT_PATH,
-    legal_privacy_path=LEGAL_PRIVACY_PATH,
+    legal_paths=LEGAL_PATHS,
 )
 
 

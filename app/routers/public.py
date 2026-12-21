@@ -12,7 +12,7 @@ from app import i18n
 from app.models import KEY_PATTERN
 from app.seo import build_meta
 from app.services import content, media, slots, translation
-from app.web import LEGAL_IMPRINT_PATH, LEGAL_PRIVACY_PATH, SITE_NAME, render
+from app.web import LEGAL_IMPRINT_PATH, LEGAL_PRIVACY_PATH, LEGAL_PRIVACY_PATH_EN, SITE_NAME, render
 
 router = APIRouter(include_in_schema=False, default_response_class=HTMLResponse)
 # Mounted twice by app.main: at the root (English) and under /de (German). The home page, which is "/" and
@@ -316,13 +316,13 @@ def media_file(request: Request, name: str):
 
 @get_route("/privacy")
 def privacy() -> RedirectResponse:
-    """The legal pages are served in front of the app (Infra's Caddy); the old address leads to them."""
-    return RedirectResponse(LEGAL_PRIVACY_PATH, status_code=308)
+    """The legal pages are served in front of the app (Infra's Caddy); the old address leads to English."""
+    return RedirectResponse(LEGAL_PRIVACY_PATH_EN, status_code=308)
 
 
 @get_route("/de/impressum")
 def german_imprint() -> RedirectResponse:
-    """The legal pages exist once, in German, at the original addresses (decision 0006)."""
+    """The German legal pages stay at the original addresses; English has its own (decision 0012)."""
     return RedirectResponse(LEGAL_IMPRINT_PATH, status_code=308)
 
 

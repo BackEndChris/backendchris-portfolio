@@ -114,12 +114,22 @@ def test_english_pages_keep_their_addresses_and_links(site):
     )
 
 
-def test_german_links_stay_in_german_and_legal_links_stay_unchanged(site):
+def test_german_links_stay_in_german_and_legal_links_follow_the_language(site):
     client, _ = site
     html = client.get("/de/projects").text
     assert 'href="/de/projects/pokemon"' in html and 'href="/de"' in html and 'href="/de/about"' in html
-    assert 'href="/impressum"' in html and 'href="/datenschutz"' in html
+    assert '<a href="/impressum"' in html and "Impressum</a>" in html
+    assert '<a href="/datenschutz"' in html and "Datenschutz</a>" in html
+    assert 'href="/legal-notice"' not in html and 'href="/privacy-policy"' not in html
     assert 'href="/projects/pokemon"' not in html
+
+
+@pytest.mark.parametrize("path", ["/de", "/de/about", "/de/projects", "/de/contact", "/de/nope"])
+def test_every_german_page_and_error_page_has_the_german_legal_footer(site, path):
+    client, _ = site
+    html = client.get(path).text
+    assert '<a href="/impressum"' in html and '<a href="/datenschutz"' in html, path
+    assert "Legal notice" not in html and "Privacy policy" not in html, path
 
 
 @pytest.mark.parametrize("path", PAGES)

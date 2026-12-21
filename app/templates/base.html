@@ -69,8 +69,8 @@
       </p>
       <p class="flex flex-wrap items-center gap-x-5 gap-y-1">
         <span>{{ t("footer.rights", year=current_year(), name=site_name) }}</span>
-        <a href="{{ legal_imprint_path }}" class="text-muted">Impressum</a>
-        <a href="{{ legal_privacy_path }}" class="text-muted">Datenschutz</a>
+        <a href="{{ legal_paths[lang].imprint }}" class="text-muted">{{ t("footer.imprint") }}</a>
+        <a href="{{ legal_paths[lang].privacy }}" class="text-muted">{{ t("footer.privacy") }}</a>
       </p>
     </div>
   </footer>

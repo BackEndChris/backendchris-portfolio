@@ -48,6 +48,8 @@ STRINGS: dict[str, tuple[str, str]] = {
     "nav.contact": ("Contact", "Kontakt"),
     "nav.language": ("Language", "Sprache"),
     "footer.rights": ("© {year} {name}. All rights reserved.", "© {year} {name}. Alle Rechte vorbehalten."),
+    "footer.imprint": ("Legal notice", "Impressum"),
+    "footer.privacy": ("Privacy policy", "Datenschutz"),
     "home.portrait": ("Portrait of {name}", "Porträt von {name}"),
     "home.view_projects": ("View my projects", "Meine Projekte ansehen"),
     "home.about_me": ("About me", "Über mich"),

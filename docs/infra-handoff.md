@@ -39,7 +39,7 @@ Consolidated for the launch candidate (milestone L4, 2026-12-14). The owner rela
 4. Resources: app 256 MB / 0.5 CPU, database 512 MB / 1 CPU (limits in `compose.yml`; migration and check containers add up to 256 MB during a deploy). Images are about 275 MB each and two must be kept (`state/current`, `state/previous`), plus Postgres, build cache, five pre-deploy dumps and any database kept by a restore. `deploy.sh` refuses to deploy or restore without three times the database plus 500 MB free (`MIN_FREE_MB`). Never run `docker image prune -a` or `docker system prune -a`.
 5. Logs: the app writes to stdout and stderr only. journald keeps them 14 days (Infra decision 0006). Caddy writes no access log.
 6. Server clock synchronised (NTP): one-time codes tolerate 30 seconds of drift.
-7. **Caddy:** pass `/admin*` to the app unchanged (cookies, `Origin`, `Sec-Fetch-Site`, `Cache-Control`, `X-Robots-Tag`); allow request bodies of at least 10 MB there (the app refuses pictures over 8 MB). HTTPS is required: the session cookie is `Secure`. Serve `/impressum` and `/datenschutz` ("Legal pages"). Do not add a second `Content-Security-Policy` or `Cache-Control`. Optionally restrict `/admin*` to the owner's address.
+7. **Caddy:** pass `/admin*` to the app unchanged (cookies, `Origin`, `Sec-Fetch-Site`, `Cache-Control`, `X-Robots-Tag`); allow request bodies of at least 10 MB there (the app refuses pictures over 8 MB). HTTPS is required: the session cookie is `Secure`. Serve `/impressum`, `/datenschutz` (German) and `/legal-notice`, `/privacy-policy` (English) ("Legal pages"). Do not add a second `Content-Security-Policy` or `Cache-Control`. Optionally restrict `/admin*` to the owner's address.
 8. **Backup job:** include the media volume and leave login attempts out of the dump ("Backup and restore").
 9. Whether Cloudflare only resolves DNS or proxies traffic (affects client addresses and the privacy notice). Infra's setup guide says "DNS only".
 
@@ -109,9 +109,10 @@ Owner decision of 2026-12-12 (`decisions/0006`). The pages belong to Infra's Cad
 
 | Request | Answered by | Result |
 |---|---|---|
-| `GET`/`HEAD /impressum`, `/datenschutz` | Caddy, before `reverse_proxy` | `200` HTML, same `security_headers`, no cookies, no third-party files |
-| `GET`/`HEAD /privacy` | the app | `308`, relative `Location: /datenschutz` |
-| the footer of every public page | the app | links `/impressum` and `/datenschutz` |
+| `GET`/`HEAD /impressum`, `/datenschutz` (German), `/legal-notice`, `/privacy-policy` (English) | Caddy, before `reverse_proxy` | `200` HTML, same `security_headers`, no cookies, no third-party files (decision 0012) |
+| `GET`/`HEAD /privacy` | the app | `308`, relative `Location: /privacy-policy` |
+| `GET`/`HEAD /de/impressum`, `/de/datenschutz` | the app | `308`, relative `Location: /impressum`, `/datenschutz` |
+| the footer of every public page | the app | English pages link `/legal-notice` ("Legal notice") and `/privacy-policy` ("Privacy policy"); German pages, including the German 404, link `/impressum` and `/datenschutz` ("Impressum", "Datenschutz") |
 | `/sitemap.xml` | the app | lists neither |
 
 **Keep fictional and real content apart.** Private qualification serves fictional files containing `[PLACEHOLDER]`. Public mode reads different, real files and must never serve a file with the marker; Infra's activation check should fail on it. Nothing real is committed to this repository.
@@ -135,7 +136,7 @@ Owner decision of 2026-12-15 (`decisions/0009`). Everything below is for the rel
 |---|---|
 | `/de`, `/de/about`, `/de/projects`, `/de/projects/<slug>`, `/de/contact` | `200` HTML in German, `Content-Language: de`, same headers and no cookies as the English pages; a project that is not translated yet is `404` |
 | `/de/` (trailing slash) | `308` to `/de` |
-| `/de/impressum`, `/de/datenschutz` | `308` to `/impressum`, `/datenschutz`, which stay Caddy's German-only pages (Infra's routes unchanged) |
+| `/de/impressum`, `/de/datenschutz` | `308` to `/impressum`, `/datenschutz`, Caddy's German pages (English pages: decision 0012) |
 | `/sitemap.xml` | lists English pages and the German pages that are complete, with `xhtml:link` alternates |
 
 **Not changed:** the privacy-notice facts (no cookie, no language detection, no new data, no third parties), environment variables, volumes, ports, image build, the old English addresses.

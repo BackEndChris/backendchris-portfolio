@@ -106,29 +106,34 @@ def test_share_image_is_served_at_the_advertised_size(site):
     assert (APP_DIR / "static" / "og-image.png").stat().st_size < 200_000
 
 
-def test_every_page_links_to_both_legal_pages_served_by_the_proxy(site):
+def test_every_english_page_links_to_the_english_legal_pages_served_by_the_proxy(site):
     client, _ = site
     for path in PATHS + ["/nope"]:
         text = client.get(path).text
-        assert '<a href="/impressum"' in text and '<a href="/datenschutz"' in text, path
+        assert '<a href="/legal-notice"' in text and "Legal notice</a>" in text, path
+        assert '<a href="/privacy-policy"' in text and "Privacy policy</a>" in text, path
+        assert 'href="/impressum"' not in text and 'href="/datenschutz"' not in text, path
 
 
 @pytest.mark.parametrize("path", ["/privacy", "/privacy/"])
 @pytest.mark.parametrize("method", ["get", "head"])
-def test_privacy_is_a_permanent_redirect_to_datenschutz(site, path, method):
+def test_privacy_is_a_permanent_redirect_to_the_english_privacy_policy(site, path, method):
     client, _ = site
     response = getattr(client, method)(path, headers={"host": "evil.example"}, follow_redirects=False)
-    assert response.status_code == 308 and response.headers["location"] in ("/datenschutz", "/privacy")
+    assert response.status_code == 308 and response.headers["location"] in ("/privacy-policy", "/privacy")
     assert "set-cookie" not in response.headers
     followed = getattr(client, method)(path, follow_redirects=True)
-    assert followed.url.path == "/datenschutz"  # the app itself has no such page; the proxy serves it
+    assert followed.url.path == "/privacy-policy"  # the app itself has no such page; the proxy serves it
 
 
 def test_the_app_holds_no_legal_text_of_its_own(site):
     """Legal facts live with the proxy so that qualification data and real data can never mix in this app."""
     client, _ = site
-    assert client.get("/datenschutz").status_code == 404 and client.get("/impressum").status_code == 404
-    assert "/privacy" not in client.get("/sitemap.xml").text
+    for legal in ("/datenschutz", "/impressum", "/privacy-policy", "/legal-notice"):
+        assert client.get(legal).status_code == 404, legal
+    sitemap = client.get("/sitemap.xml").text
+    for legal in ("/privacy", "/impressum", "/datenschutz", "/legal-notice"):
+        assert legal not in sitemap, legal
     for path in PATHS:
         assert "legal_controller" not in client.get(path).text
 
